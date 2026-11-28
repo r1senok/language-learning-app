@@ -356,8 +356,13 @@
 .tactile-button {
   border: var(--tactile-side-width, 2px) solid transparent;
   border-bottom: var(--tactile-edge-width, 6px) solid var(--tactile-edge-color, transparent);
-  min-height: 61px; border-radius: 17px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .1s, border-width .1s, filter .15s; }
-.tactile-button, .learning-path__subtitle { display: block; font-size: var(--type-supporting); font-weight: 600; }
+  min-height: 61px; min-width: 0; padding: 4px 8px;
+  border-radius: 17px; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; text-transform: uppercase; overflow-wrap: anywhere;
+  font-size: 14px; font-weight: 900; line-height: 1.25; letter-spacing: .5px;
+  transition: transform .1s, border-width .1s, filter .15s;
+}
 .learning-path__cta { text-transform: uppercase; font-size: 14px; font-weight: 900; letter-spacing: .5px; }
 .tactile-button small { font-size: 9px; opacity: .75; margin-top: 1px; }
 .tactile-button--primary { min-height: var(--primary-button-height); border-radius: var(--radius-card); background: var(--brand); --tactile-edge-color: var(--brand-dark); text-shadow: 0 1px rgba(0,0,0,.08); }
@@ -789,7 +794,7 @@
   font-size: 16px; font-weight: 600; overflow-wrap: anywhere;
 }
 .lesson-reader .tactile-button--primary {
-  height: var(--primary-button-height); --tactile-side-width: 0px; --tactile-edge-width: 4px;
+  min-height: var(--primary-button-height); --tactile-side-width: 0px; --tactile-edge-width: 4px;
 }
 .lesson-reader .tactile-button--primary:not(:disabled):active { transform: translateY(2px); border-bottom-width: 2px; }
 .lesson-reader .tactile-button--primary:disabled,
@@ -899,7 +904,7 @@
 }
 @keyframes word-intro-reveal { from { opacity: 0; } }
 .word-intro__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.word-intro__actions .tactile-button { height: var(--primary-button-height); border-radius: var(--radius-card); --tactile-edge-width: 4px; }
+.word-intro__actions .tactile-button { min-height: var(--primary-button-height); border-radius: var(--radius-card); --tactile-edge-width: 4px; }
 .word-intro__actions .tactile-button--green { background: #00cb2c; --tactile-edge-color: #009823; }
 .word-intro__learn { background: #eab500; --tactile-side-width: 0px; --tactile-edge-color: #bd9000; }
 .word-intro__actions .tactile-button:not(:disabled):active { transform: translateY(2px); border-bottom-width: 2px; }
@@ -961,7 +966,7 @@
   color: #fff; background: var(--exercise-feedback-text); line-height: 1;
 }
 .exercise-action-panel .tactile-button {
-  height: var(--primary-button-height); border-radius: var(--radius-card);
+  min-height: var(--primary-button-height); border-radius: var(--radius-card);
   --tactile-side-width: 0px; --tactile-edge-width: 4px;
 }
 .exercise-action-panel .tactile-button--green { background: var(--exercise-success); --tactile-edge-color: #009823; }
