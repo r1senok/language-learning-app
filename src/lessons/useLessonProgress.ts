@@ -108,7 +108,9 @@ export function useLessonProgress(lessons: readonly LessonDefinition[], client?:
 
   return { progress, syncErrors, storageErrors,
     save(lesson: LessonDefinition, next: LessonProgress) {
-      persist(lesson.id, next)
+      const active = next.activeAttempt
+      const activity = active && !next.history?.[active.id]
+      persist(lesson.id, activity ? { ...next, activeAttempt: { ...active, lastActiveAt: new Date().toISOString() } } : next)
       requestSync.current(lesson)
     },
     current: (lessonId: string) => latest.current[lessonId],

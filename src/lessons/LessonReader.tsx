@@ -114,7 +114,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   return <section className={`lesson-reader${keyPhrasesStep ? ' lesson-reader--key-phrases' : newWord ? ' lesson-reader--word-intro' : multipleChoiceStep || fillBlankStep || wordOrderStep ? ' lesson-reader--choice' : theoryPresentation?.tone === 'theory' ? ' lesson-reader--theory-footer' : matching ? ' lesson-reader--matching' : ''}`} aria-labelledby="reader-heading"
     onKeyDown={(event) => { if (event.key === 'Escape') { if (completedMenu) onClose(); else confirmExit() } }}>
     <ReaderHeader headingRef={heading} title={headerTitle}
-      onBack={previousStage ? () => navigate(previousStage.partId) : undefined}
+      onBack={completedMenu ? onClose : previousStage ? () => navigate(previousStage.partId) : undefined}
+      backLabel={completedMenu ? 'К карте уроков' : undefined}
       onClose={completedMenu ? onClose : confirmExit} progress={stageProgress} />
     <LessonExitDialog dialogRef={exitDialog} onExit={close} />
     <div className="reader-scroll" ref={reader}>
@@ -127,7 +128,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
           <p>Лучший результат: {best}%</p>
         </div> : <LessonResult summary={lessonResult(exercises, progress)}
           improvement={finishedAttempt?.previousBest === undefined ? undefined :
-            finishedAttempt.summary.percent - finishedAttempt.previousBest} />}
+            finishedAttempt.summary.percent === best ? finishedAttempt.summary.percent - finishedAttempt.previousBest : undefined} />}
         <ReaderAction target={actionTarget}>
           {completedMenu ? <>
             {resumable && <button className="tactile-button tactile-button--primary" onClick={() => { setShowBest(false); onResume() }}>
@@ -135,7 +136,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
             </button>}
             <button className={resumable ? 'lesson-option reader-result__replay' : 'tactile-button tactile-button--primary'}
               onClick={() => { setShowBest(false); onReplay() }}>
-              {lesson.checkpointTitle ? 'Повторить закрепление' : 'Повторить урок'}
+              {resumable ? 'Начать заново' : lesson.checkpointTitle ? 'Повторить закрепление' : 'Повторить урок'}
             </button>
             {!showBest && <button className="lesson-option reader-result__replay" onClick={() => setShowBest(true)}>Посмотреть результат</button>}
           </> : <>

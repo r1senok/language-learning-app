@@ -48,7 +48,7 @@ export type Scores = Record<string, number>
 export const hasScore = (scores: Scores, id: string) => Object.prototype.hasOwnProperty.call(scores, id)
 export type WordDecision = 'known' | 'learn'
 type ChoiceDraft = { exerciseId: string; optionId: string; order?: string[]; reviewScore?: number; retry?: boolean; matchingMiss?: boolean }
-type AttemptIdentity = { id: string; startedAt: string; previousBest?: number }
+type AttemptIdentity = { id: string; startedAt: string; lastActiveAt?: string; previousBest?: number }
 export type CompletedAttempt = AttemptIdentity & {
   completedAt: string; firstCompletion?: boolean; summary: { correct: number; total: number; percent: number }
   scores: Scores; answers: Record<string, string[]>; partId?: string
@@ -115,7 +115,11 @@ export function identifyAttempt(progress: LessonProgress): LessonProgress {
 
 export function courseProgress(progress: LessonProgress) {
   return { completed: hasScore(progress.best, completion), bestResult: progress.best[completion],
-    firstCompletedAt: progress.firstCompletedAt, completedAttempts: Object.keys(progress.history ?? {}).length }
+    firstCompletedAt: progress.firstCompletedAt,
+    bestResultAt: Object.values(progress.history ?? {}).filter(({ summary, previousBest }) =>
+      summary.percent === progress.best[completion] && (previousBest === undefined || summary.percent > previousBest))
+      .map(({ completedAt }) => completedAt).sort()[0],
+    completedAttempts: Object.keys(progress.history ?? {}).length }
 }
 
 export function bestAttempt(progress: LessonProgress) {
@@ -185,6 +189,7 @@ export function loadLesson(key: string, ids: string[], storage: Pick<Storage, 'g
       if (!item || typeof item.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.id) ||
           typeof item.startedAt !== 'string' || !Number.isFinite(Date.parse(item.startedAt))) return
       return { id: item.id, startedAt: item.startedAt,
+        ...(typeof item.lastActiveAt === 'string' && Number.isFinite(Date.parse(item.lastActiveAt)) && { lastActiveAt: item.lastActiveAt }),
         ...(typeof item.previousBest === 'number' && item.previousBest >= 0 && item.previousBest <= 100 && { previousBest: item.previousBest }) }
     }
     const readAnswers = (value: unknown): Record<string, string[]> => Object.fromEntries(

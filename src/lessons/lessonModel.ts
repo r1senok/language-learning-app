@@ -19,6 +19,7 @@ export type LessonPart = PartContent & { order: number; source: { bookId: string
 export type LessonDefinition = {
   id: string
   number: number
+  premium?: boolean
   checkpointTitle?: string
   checkpointSubtitle?: string
   repeatErrors?: boolean

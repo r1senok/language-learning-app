@@ -30,6 +30,7 @@ for (const userId of [undefined, 'account-fixture']) {
     const lower = finish(start(improved), 10, 6, Boolean(userId))
     assert.equal(lower.history[lower.activeAttempt.id].summary.percent, 60)
     assert.equal(courseProgress(lower).bestResult, 92)
+    assert.equal(courseProgress(lower).bestResultAt, improved.history[replay.activeAttempt.id].completedAt)
     assert.equal(courseProgress(lower).completedAttempts, 3)
     assert.equal(bestAttempt(lower).summary.correct, 11)
     assert.equal(completeLesson(lower, exercises, Boolean(userId)), lower)
@@ -70,9 +71,9 @@ test('cloud history deduplicates attempts and merges the best without replacing 
 test('completed lessons and checkpoints keep every later published node accessible during replay', () => {
   const completed = { ...emptyProgress(), best: { [completion]: 0 } }
   const statuses = (...progress) => learningPath([...progress, emptyProgress()].map((state, index) => ({
-    number: index + 1, title: publishedLessons[index]?.id ?? 'lesson-three-fixture', available: true,
+    number: index + 1, title: publishedLessons[index]?.id ?? 'lesson-three-fixture', access: 'available',
     completed: courseProgress(state).completed, progress: 0, started: false,
   }))).map(({ status }) => status)
-  assert.deepEqual(statuses(start(completed)), ['completed', 'current'])
-  assert.deepEqual(statuses(start(completed), completed, start(completed)), ['completed', 'completed', 'completed', 'current'])
+  assert.deepEqual(statuses(start(completed)), ['completed', 'not_started'])
+  assert.deepEqual(statuses(start(completed), completed, start(completed)), ['completed', 'completed', 'completed', 'not_started'])
 })

@@ -101,17 +101,15 @@ test('a wrong matching pick persists as a first-attempt error and all correct pa
   assert.ok(practiceFinished([exercise], progress, true))
 })
 
-test('the map gates the next lesson on the checkpoint and completion remains valid during replay', () => {
+test('the checkpoint is optional and its completion remains valid during replay', () => {
   const node = (number, completed, checkpointId) => ({
-    number, title: 'fixture', completed, checkpointId, available: true, progress: 0, started: false,
+    number, title: 'fixture', completed, checkpointId, access: 'available', progress: 0, started: false,
   })
   const statuses = (first, second, review) => learningPath([
     node(1, first), node(2, second), node(2, review, reviewCheckpoint.id), node(3, false),
-  ]).map(({ status }) => status)
-  assert.deepEqual(statuses(false, false, false), ['current', 'locked', 'locked', 'locked'])
-  assert.deepEqual(statuses(true, false, false), ['completed', 'current', 'locked', 'locked'])
-  assert.deepEqual(statuses(true, true, false), ['completed', 'completed', 'current', 'locked'])
-  assert.deepEqual(statuses(true, true, true), ['completed', 'completed', 'completed', 'current'])
+  ]).map(({ access }) => access)
+  assert.deepEqual(statuses(false, false, false), Array(4).fill('available'))
+  assert.deepEqual(statuses(true, true, true), Array(4).fill('available'))
   const restored = mergeLessonCloudResults(reviewCheckpoint, emptyProgress(), [{ exercise_id: completion, score: 0 }])
   assert.equal(moveLessonStage(restored, reviewCheckpoint.parts[0].partId, true).best[completion], 0)
   assert.notEqual(lessonStorageKey(secondLesson.id), lessonStorageKey(reviewCheckpoint.id))

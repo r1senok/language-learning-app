@@ -1,18 +1,34 @@
+export type LessonAccess = 'available' | 'premium_locked' | 'unpublished'
 export type PathLesson = {
   number: number
   title: string
   checkpointId?: string
   subtitle?: string
-  available: boolean
+  access: LessonAccess
   completed: boolean
   progress: number
   started: boolean
+  activeAt?: string
+}
+
+export function lessonAccess(published: boolean, premiumRequired: boolean, hasPremium: boolean): LessonAccess {
+  if (!published) return 'unpublished'
+  return premiumRequired && !hasPremium ? 'premium_locked' : 'available'
 }
 
 export function learningPath(lessons: readonly PathLesson[]) {
-  const next = lessons.find((lesson) => !lesson.completed)
   return lessons.map((lesson) => ({
     ...lesson,
-    status: lesson.completed ? 'completed' as const : lesson === next && lesson.available ? 'current' as const : 'locked' as const,
+    status: lesson.completed ? 'completed' as const : lesson.started ? 'in_progress' as const : 'not_started' as const,
   }))
+}
+
+export function nextLearningNode(lessons: readonly PathLesson[]) {
+  const active = lessons.filter((lesson) => lesson.access === 'available' && lesson.activeAt)
+    .sort((left, right) => (right.activeAt ?? '').localeCompare(left.activeAt ?? ''))[0]
+  if (active) return active
+
+  const lastCompleted = lessons.reduce((last, lesson, index) => lesson.completed && !lesson.checkpointId ? index : last, -1)
+  return lessons.slice(lastCompleted + 1).find((lesson) =>
+    lesson.access === 'available' && !lesson.completed && !lesson.checkpointId)
 }

@@ -345,7 +345,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       </header>}
 
       <div className="content">
-        {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} onReaderChange={setLessonReader} studyWord={studyLessonWord} catalogWords={words} />}
+        {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} hasPremium={session?.user.app_metadata?.premium === true} onReaderChange={setLessonReader} studyWord={studyLessonWord} catalogWords={words} />}
 
         {primaryTab === 'vocabulary' && <TrainingHome total={catalog.words?.length} active={queue.length} learned={learnedWords.length}
           loading={catalog.status === 'loading' || Boolean(session && !cloud?.progress)}

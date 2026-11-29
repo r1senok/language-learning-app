@@ -1111,10 +1111,10 @@
   width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 4;
   stroke-linecap: round; stroke-linejoin: round;
 }
-[data-status="completed"] > .learning-path__rail .learning-path__node {
+[data-status="completed"][data-access="available"] > .learning-path__rail .learning-path__node {
   color: #fff; background: var(--path-done); border-color: var(--path-done-edge);
 }
-[data-status="current"] > .learning-path__rail .learning-path__node {
+[data-status="in_progress"][data-access="available"] > .learning-path__rail .learning-path__node {
   color: #fff; background: var(--path-blue); border-color: var(--brand-dark);
 }
 .learning-path__ring {
@@ -1129,7 +1129,7 @@
   width: 5px; background: var(--path-locked);
 }
 .learning-path__connector[data-status="completed"] { background: var(--path-done); }
-.learning-path__connector[data-status="current"] { background: var(--path-blue); }
+.learning-path__connector[data-status="in_progress"] { background: var(--path-blue); }
 .learning-path__lock {
   position: absolute; inset-inline-end: -3px; inset-block-end: -4px; display: grid; place-items: center;
   width: 27px; aspect-ratio: 1; border: 2px solid var(--color-background); border-radius: 50%;
@@ -1145,7 +1145,8 @@
   justify-self: start; width: fit-content; max-width: min(100%, 170px); padding: 13px 12px;
   border-radius: 15px; background: var(--path-locked); color: #777; margin-bottom: 24px;
 }
-[data-status="completed"] > .learning-path__label { color: var(--path-done-edge); background: #e7f7e9; }
+[data-status="completed"][data-access="available"] > .learning-path__label { color: var(--path-done-edge); background: #e7f7e9; }
+.learning-path__continue { margin-bottom: 18px; }
 .learning-path__active {
   display: grid; gap: 10px; width: 100%; padding: 13px 12px; margin-bottom: 20px;
   border-radius: 15px; background: var(--path-blue); color: #fff;

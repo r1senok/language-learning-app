@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
 import { LearningPath } from './LearningPath'
@@ -6,19 +6,21 @@ import { lessons } from './course'
 import { courseProgress, moveLessonStage } from './engine'
 import { publishedLessons, stageQuestionProgress } from './readerContent'
 import { masteredScores } from './reviewQueue'
-import { learningPath } from './learningPath'
+import { lessonAccess, nextLearningNode } from './learningPath'
 import type { LessonDefinition } from './lessonModel'
 import { openLesson, partExercises } from './lessonModel'
 import { LessonReader } from './LessonReader'
 import { useLessonProgress } from './useLessonProgress'
 
-export function Lessons({ client, userId, onReaderChange, studyWord, catalogWords }: {
-  client?: SupabaseClient | null; userId?: string; onReaderChange: (active: boolean) => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]
+export function Lessons({ client, userId, hasPremium = false, onReaderChange, studyWord, catalogWords }: {
+  client?: SupabaseClient | null; userId?: string; hasPremium?: boolean; onReaderChange: (active: boolean) => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]
 }) {
   const { progress, save, syncErrors, storageErrors, current } = useLessonProgress(publishedLessons, client, userId)
   const [activeLessonId, setActiveLessonId] = useState<string>()
   const activeLesson = publishedLessons.find(({ id }) => id === activeLessonId)
   const [completedMenu, setCompletedMenu] = useState(false)
+  const paywall = useRef<HTMLDialogElement>(null)
+  const lessonList = useRef<HTMLDivElement>(null)
   const checkpoint = publishedLessons.find((lesson) => lesson.checkpointTitle)
 
   function pathNode(number: number, title: string, lesson?: LessonDefinition) {
@@ -26,9 +28,13 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
     const questions = lesson && saved ? lesson.parts.flatMap((part) => partExercises(part, saved.attempt)) : []
     const questionProgress = saved && stageQuestionProgress(questions, lesson?.repeatErrors ? masteredScores(saved) : saved.attempt)
     const percentage = questionProgress ? Math.floor(questionProgress.completed / questionProgress.total * 100) : 0
-    return { number, title, available: Boolean(lesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
-      subtitle: lesson?.checkpointSubtitle, completed: Boolean(saved && courseProgress(saved).completed), progress: percentage,
-      started: Boolean(saved && (saved.stepId || Object.keys(saved.attempt).length)) }
+    const completed = Boolean(saved && courseProgress(saved).completed)
+    const active = saved?.activeAttempt
+    const hasActive = saved?.stepId !== '@result' && Boolean(saved?.stepId || (!completed && Object.keys(saved?.attempt ?? {}).length)) &&
+      !(active && saved?.history?.[active.id])
+    return { number, title, access: lessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
+      subtitle: lesson?.checkpointSubtitle, completed, progress: percentage, started: hasActive,
+      activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }
   }
 
   const pathLessons = lessons.flatMap((entry, index) => {
@@ -40,14 +46,20 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
       : [node]
   })
 
-  function open(key: number | string) {
-    const node = learningPath(pathLessons).find(({ number, checkpointId }) => (checkpointId ?? number) === key)
-    if (!node || !node.available || node.status === 'locked') return
+  const recommendation = nextLearningNode(pathLessons)
+
+  function open(key: number | string, resume = false) {
+    const node = pathLessons.find(({ number, checkpointId }) => (checkpointId ?? number) === key)
+    if (!node || node.access === 'unpublished') return
+    if (node.access === 'premium_locked') {
+      paywall.current?.showModal()
+      return
+    }
     const lesson = publishedLessons.find((item) => item.checkpointTitle ? item.id === key : item.number === key)
     if (!lesson) return
     const saved = current(lesson.id)
-    setCompletedMenu(node.completed)
-    if (!node.completed) save(lesson, openLesson(lesson, saved))
+    setCompletedMenu(node.completed && !resume)
+    if (!node.completed || resume) save(lesson, openLesson(lesson, saved))
     setActiveLessonId(lesson.id)
     onReaderChange(true)
   }
@@ -79,6 +91,23 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
   return <section className="learning-path-screen" aria-labelledby="lessons-heading">
     <h1 className="sr-only" id="lessons-heading">Главная</h1>
     {warnings}
-    <LearningPath lessons={pathLessons} onOpen={open} />
+    <button type="button" className="tactile-button tactile-button--primary tactile-button--wide learning-path__continue"
+      onClick={() => {
+        if (recommendation) open(recommendation.checkpointId ?? recommendation.number, Boolean(recommendation.activeAt))
+        else {
+          lessonList.current?.focus({ preventScroll: true })
+          lessonList.current?.scrollIntoView({ block: 'nearest' })
+        }
+      }}>{recommendation ? 'Продолжить обучение' : 'Выбрать урок'}</button>
+    <div ref={lessonList} tabIndex={-1} aria-label="Карта уроков">
+      <LearningPath lessons={pathLessons} onOpen={open} />
+    </div>
+    <dialog ref={paywall} className="reader-exit" aria-labelledby="premium-title">
+      <h2 id="premium-title">Урок доступен с Premium</h2>
+      <p>Первые три урока книги доступны бесплатно.</p>
+      <form method="dialog" className="reader-exit__actions">
+        <button className="tactile-button tactile-button--primary" autoFocus>К карте уроков</button>
+      </form>
+    </dialog>
   </section>
 }

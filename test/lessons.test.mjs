@@ -407,18 +407,18 @@ test('lesson templates route choices, gaps, matching and unsupported content exp
   }
 })
 
-test('learning path follows saved completion and only opens the next published lesson', async () => {
+test('learning path renders progress separately from publication and access', async () => {
   const { learningPath } = await import('../src/lessons/learningPath.ts')
   const lessons = [1, 2, 3, 4, 5, 6].map((number) => ({
-    number, title: `Урок ${number}`, available: number !== 5, completed: number < 4,
+    number, title: `Урок ${number}`, access: number === 5 ? 'unpublished' : 'available', completed: number < 4,
     progress: number === 4 ? 25 : 0, started: number === 4,
   }))
   const path = learningPath(lessons)
-  assert.deepEqual(path.map(({ status }) => status), ['completed', 'completed', 'completed', 'current', 'locked', 'locked'])
+  assert.deepEqual(path.map(({ status }) => status), ['completed', 'completed', 'completed', 'in_progress', 'not_started', 'not_started'])
   assert.equal(path[3].progress, 25)
   assert.equal(path[3].started, true)
-  assert.equal(learningPath([{ ...lessons[0], completed: false }])[0].status, 'current')
+  assert.equal(learningPath([{ ...lessons[0], completed: false }])[0].status, 'not_started')
   assert.deepEqual(learningPath([]), [])
   const next = learningPath(lessons.map((lesson) => ({ ...lesson, completed: lesson.number <= 4 })))
-  assert.deepEqual(next.map(({ status }) => status), ['completed', 'completed', 'completed', 'completed', 'locked', 'locked'])
+  assert.deepEqual(next.map(({ status }) => status), ['completed', 'completed', 'completed', 'completed', 'not_started', 'not_started'])
 })
