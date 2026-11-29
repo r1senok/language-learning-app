@@ -1191,6 +1191,30 @@
 
 @media (min-width: 701px) {
   html { scrollbar-gutter: stable; }
+
+  .app-shell { padding: 0; overflow: visible; }
+  .phone-frame {
+    --topbar-height: calc(86px + var(--safe-top));
+    --bottom-nav-height: 98px;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .phone-frame > .topbar {
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  .phone-frame > .content {
+    max-width: 506px;
+    margin-inline: auto;
+    min-height: calc(100dvh - var(--topbar-height));
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+  .phone-frame > .bottom-nav { width: 100%; }
+  .learning-path-screen { max-width: 410px; }
 }
 
 .screen--profile {
