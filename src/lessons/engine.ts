@@ -11,11 +11,12 @@ export type MultipleChoice = Question & {
   kind: 'multiple_choice'; options: Option[]; correct: string; accepted?: string[]; book?: BookQuestion
   instruction?: string; promptLanguage?: 'et' | 'ru'; optionLanguage?: 'et' | 'ru'
   presentation?: { kind: 'text' } | { kind: 'speech'; characterSrc?: string; silent?: boolean }
-  showCorrectAnswer?: boolean
+  showCorrectAnswer?: boolean; optionLimit?: number
 }
 export type FillBlank = Question & { kind: 'fill_blank'; options: Option[]; correct: string; sentence?: { before: string; after: string }; context?: string }
 export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; context?: string; silent?: boolean; book?: BookQuestion }
-export type Exercise = WordIntro | MultipleChoice | FillBlank | WordOrderExercise | (Question & (
+export type FreeTextTranslation = Question & { kind: 'free_text_translation'; acceptedAnswers: string[]; context?: string }
+export type Exercise = FreeTextTranslation | WordIntro | MultipleChoice | FillBlank | WordOrderExercise | (Question & (
   | { kind: 'matching_pairs'; matchingMode?: 'submit'; instruction?: string; columnLabels?: { left: string; right: string }; book?: BookQuestion; pairs: { id: string; left: string; right: string }[] }
 ))
 
@@ -29,7 +30,16 @@ export function wordOrderReady(exercise: WordOrderExercise, count: number) {
   return [exercise.order, ...exercise.alternativeOrders ?? []].some((order) => order.length === count)
 }
 
+export function normalizeTranslation(text: string) {
+  return text.normalize('NFC').trim().replace(/[.!?]+$/u, '').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('et')
+}
+
 export function answerIsCorrect(exercise: Exercise, selected: string[]) {
+  if (exercise.kind === 'free_text_translation') {
+    const answer = normalizeTranslation(selected[0] ?? '')
+    return selected.length === 1 && Boolean(answer) &&
+      exercise.acceptedAnswers.some((accepted) => normalizeTranslation(accepted) === answer)
+  }
   if (exercise.kind === 'word_intro') return false
   if (exercise.kind === 'matching_pairs') {
     return selected.length === exercise.pairs.length &&

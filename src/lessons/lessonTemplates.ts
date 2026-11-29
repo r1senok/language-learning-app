@@ -1,4 +1,12 @@
-import type { BookChoice, Exercise, FillBlank, MultipleChoice, WordOrderExercise } from './engine.ts'
+import { shuffledOptions } from './wordBank.ts'
+import type { BookChoice, Exercise, FillBlank, FreeTextTranslation, MultipleChoice, WordOrderExercise } from './engine.ts'
+
+export const exerciseLabels = {
+  phrasesIntro: 'Начнём!', phrasesTitle: 'Знакомство с фразами',
+  wordIntro: 'Вы знаете это слово?', multipleChoice: 'Выберите ответ', translationChoice: 'Выберите перевод',
+  matchingPairs: 'Соедините', fillBlank: 'Заполните пропуск', wordOrder: 'Переведите предложение',
+  freeText: 'Напишите перевод',
+} as const
 
 export function exerciseTemplate(exercise: { kind: string; book?: { mode?: string } }) {
   switch (exercise.kind) {
@@ -11,6 +19,7 @@ export function exerciseTemplate(exercise: { kind: string; book?: { mode?: strin
     case 'word_intro': return 'word_intro'
     case 'matching_pairs': return 'matching_pairs'
     case 'fill_blank': return 'fill_blank'
+    case 'free_text_translation': return 'free_text_translation'
     case 'word_order': return 'word_order'
     default: return 'unsupported'
   }
@@ -24,15 +33,15 @@ export function isFillBlank(exercise?: Exercise): exercise is FillBlank | (BookC
   return !!exercise && exerciseTemplate(exercise) === 'fill_blank'
 }
 
-export function usesChoiceDraft(exercise?: Exercise): exercise is MultipleChoice | WordOrderExercise | FillBlank {
-  return isFillBlank(exercise) || isMultipleChoice(exercise) || exercise?.kind === 'word_order'
+export function usesChoiceDraft(exercise?: Exercise): exercise is MultipleChoice | WordOrderExercise | FillBlank | FreeTextTranslation {
+  return isFillBlank(exercise) || isMultipleChoice(exercise) || exercise?.kind === 'word_order' || exercise?.kind === 'free_text_translation'
 }
 
 export function multipleChoiceView(exercise: MultipleChoice) {
   const presentation = exercise.presentation ?? (exercise.book?.mode === 'translate' ? { kind: 'speech' as const } : { kind: 'text' as const })
   return {
     optionSize: exercise.options.length > 4 ? 'compact' : 'large',
-    instruction: exercise.instruction ?? exercise.book?.heading ?? 'Выберите ответ',
+    instruction: exercise.instruction ?? exercise.book?.heading ?? exerciseLabels.multipleChoice,
     language: exercise.promptLanguage ?? exercise.book?.language,
     optionLanguage: exercise.optionLanguage ?? (exercise.book ? 'et' : undefined),
     presentation: presentation.kind === 'speech'
@@ -49,4 +58,19 @@ export function multipleChoiceState(exercise: MultipleChoice, id: string, select
   if (score === 1) return id === selected ? 'correct' : undefined
   if (id === selected) return 'incorrect'
   return (exercise.accepted ?? [exercise.correct]).includes(id) ? 'correct' : undefined
+}
+
+export function multipleChoiceOptions(exercise: MultipleChoice, seed: string, selected?: string) {
+  const key = `${seed}:${exercise.id}`
+  const pool = shuffledOptions(exercise.options, key)
+  if (!exercise.optionLimit) return pool
+  const accepted = new Set(exercise.accepted ?? [exercise.correct])
+  const required = pool.filter(({ id }) => accepted.has(id))
+  const distractors = pool.filter(({ id }) => !accepted.has(id))
+  const count = Math.max(0, exercise.optionLimit - required.length)
+  const chosen = distractors.slice(0, count)
+  const legacy = distractors.find(({ id }) => id === selected)
+  if (legacy && count > 0 && !chosen.includes(legacy)) chosen[count - 1] = legacy
+  const visible = new Set([...required, ...chosen])
+  return pool.filter((option) => visible.has(option))
 }

@@ -51,9 +51,9 @@ export function ContentGroup({ children, tone, padding = 'default', edgeToEdge }
     data-edge-to-edge={edgeToEdge || undefined}>{children}</div>
 }
 
-export function TheoryCard({ panel, onPlayDialogueAudio }: { panel: TheoryPanel; onPlayDialogueAudio?: (src: string) => void }) {
+export function TheoryCard({ panel, onPlayDialogueAudio, onPlayPhrase }: { panel: TheoryPanel; onPlayDialogueAudio?: (src: string) => void; onPlayPhrase?: (text: string) => void }) {
   if (panel.kind === 'content-group') return <ContentGroup tone={panel.tone} padding={panel.padding} edgeToEdge={panel.edgeToEdge}>
-    {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayDialogueAudio={onPlayDialogueAudio} />)}
+    {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayDialogueAudio={onPlayDialogueAudio} onPlayPhrase={onPlayPhrase} />)}
   </ContentGroup>
   if (panel.kind === 'paragraph') return <p className="reader-theory-paragraph"><InlineTheory text={panel.text} /></p>
   if (panel.kind === 'note') return <aside className="reader-theory-paragraph"><InlineTheory text={panel.text} /></aside>
@@ -72,6 +72,6 @@ export function TheoryCard({ panel, onPlayDialogueAudio }: { panel: TheoryPanel;
   </ul>
   if (panel.kind === 'dialogue-group') return <DialogueGroup dialogues={panel.dialogues} onPlayAudio={onPlayDialogueAudio} />
   return <div className="reader-phrases">
-    {panel.items.map(({ et, ru }) => <AudioPhrase key={et} et={et} ru={ru} silent={panel.silent} />)}
+    {panel.items.map(({ et, ru }) => <AudioPhrase key={et} et={et} ru={ru} onPlayAudio={onPlayPhrase} silent={panel.silent} />)}
   </div>
 }

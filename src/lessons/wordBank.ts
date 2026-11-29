@@ -26,3 +26,7 @@ export function shuffledWordBank(questionId: string, options: Option[], answer: 
   }
   return bank
 }
+
+export function wordTokenLabel(text: string, terminal: boolean) {
+  return terminal ? text.replace(/[.!?]+$/u, '') || text : text
+}

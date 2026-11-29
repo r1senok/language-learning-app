@@ -10,7 +10,7 @@ type PartContent = {
 } & (
   | { kind: 'theory'; templateType: 'phrases' | 'theory'; panels: TheoryPanel[]
     presentation?: { introLabel?: string; tone?: 'theory' } }
-  | { kind: 'practice'; templateType: 'word_intro' | 'multiple_choice' | 'matching_pairs' | 'fill_blank' | 'word_order'
+  | { kind: 'practice'; templateType: 'word_intro' | 'multiple_choice' | 'matching_pairs' | 'fill_blank' | 'word_order' | 'free_text_translation'
     exercises: Exercise[]; legacyExercises?: Exercise[] }
 )
 
@@ -34,6 +34,7 @@ export function defineLesson({ bookId, parts, ...lesson }: Omit<LessonDefinition
   bookId: string; parts: readonly (PartContent & { page: string })[]
 }): LessonDefinition {
   return {
+    repeatErrors: true,
     ...lesson,
     parts: parts.map(({ page, ...part }, index) => ({
       ...part, order: index + 1, source: { bookId, lessonId: lesson.id, page },

@@ -1,7 +1,6 @@
 import { QuestionPrompt } from './QuestionPrompt'
-import { shuffledOptions } from './wordBank'
 import { ChoiceActionPanel } from './ExerciseActionPanel'
-import { multipleChoiceState, multipleChoiceView } from './lessonTemplates'
+import { multipleChoiceOptions, multipleChoiceState, multipleChoiceView } from './lessonTemplates'
 import { AnswerGrid } from './AnswerGrid'
 import type { MultipleChoice } from './engine'
 
@@ -17,7 +16,7 @@ export function MultipleChoiceCard({ actionTarget, exercise, attemptSeed, select
     <h2 className="lesson-accent-heading">{view.instruction}</h2>
     {speech ? <QuestionPrompt text={exercise.prompt} language={view.language}
       plain={speech.silent} characterSrc={speech.characterSrc} onPlayAudio={onPlayAudio} /> : <p className="book-choice-prompt" lang={view.language}>{exercise.prompt}</p>}
-    <AnswerGrid className="multiple-choice__options" options={shuffledOptions(exercise.options, `${attemptSeed}:${exercise.id}`)} language={view.optionLanguage}
+    <AnswerGrid className="multiple-choice__options" options={multipleChoiceOptions(exercise, attemptSeed, selected)} language={view.optionLanguage}
       selected={selected} checked={score !== undefined} onSelect={onSelect}
       result={(id) => multipleChoiceState(exercise, id, selected, score)} />
     <ChoiceActionPanel target={actionTarget} ready={Boolean(selected)} score={score} correctAnswer={view.answerText}

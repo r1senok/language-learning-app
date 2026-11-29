@@ -1,5 +1,6 @@
 import { shuffledOptions } from './wordBank'
 import type { ReactNode } from 'react'
+import { exerciseLabels } from './lessonTemplates'
 import { AnswerGrid } from './AnswerGrid'
 import { ChoiceActionPanel } from './ExerciseActionPanel'
 import type { FillBlank, MultipleChoice } from './engine'
@@ -19,7 +20,7 @@ export function FillInBlank({ exercise, attemptSeed, reference, actionTarget, se
 
   return <div className="fill-in-blank">
     <div className="fill-in-blank__heading">
-      <h2 className="lesson-accent-heading">Заполните пропуск</h2>
+      <h2 className="lesson-accent-heading">{exerciseLabels.fillBlank}</h2>
       {reference}
     </div>
     {exercise.kind === 'fill_blank' && exercise.context && <p>{exercise.context}</p>}

@@ -704,7 +704,7 @@
   --lesson-title-size: var(--type-page-title);
   --lesson-emphasis-size: clamp(18px, 5vw, 23px);
   --lesson-caption-size: 14px;
-  position: fixed; inset: 0; z-index: 32; height: 100vh; height: 100dvh;
+  position: fixed; inset: 0; z-index: 32; height: 100vh; height: var(--reader-visible-height, 100dvh);
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--color-background); color: var(--text);
 }
@@ -1233,3 +1233,17 @@
 .screen--profile .tactile-button--primary { --tactile-side-width: 0px; --tactile-edge-width: 4px; }
 .tactile-button--orange { background: var(--color-secondary); --tactile-edge-color: #bf7800; }
 .screen--profile .tactile-button:disabled { opacity: .6; }
+
+.reader-translation-input {
+  width: 100%;
+  min-height: var(--lesson-touch-size);
+  padding: 10px 12px;
+  border: 2px solid var(--lesson-border);
+  border-radius: var(--radius-card);
+  font-size: 16px;
+  scroll-margin-block: var(--lesson-space);
+}
+.reader-translation-input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 1px solid var(--color-primary);
+}

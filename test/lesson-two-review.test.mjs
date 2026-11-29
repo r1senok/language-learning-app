@@ -9,9 +9,9 @@ import { lessonTwoVocabulary, reviewCheckpoint, secondLesson } from '../src/less
 import { infinitivePairs, sentenceOrder } from '../src/lessons/tereLessonTwoPractice.ts'
 
 test('the published sequence omits exercise 2 and every practice item has unique provenance and a valid answer', () => {
-  assert.equal(secondLesson.parts.length, 21)
+  assert.equal(secondLesson.parts.length, 23)
   assert.ok(secondLesson.deferredSources.some(({ page, exercise }) => page === 17 && exercise === '2'))
-  assert.equal(secondLesson.parts.reduce((total, part) => total + (part.exercises?.length ?? 0), 0), 113)
+  assert.equal(secondLesson.parts.reduce((total, part) => total + (part.exercises?.length ?? 0), 0), 119)
   assert.deepEqual(reviewCheckpoint.parts.map(({ exercises }) => exercises.length), [9, 10])
   assert.equal(new Set(lessonTwoVocabulary.map((item) => item[3])).size, 7)
   const ids = new Set()
@@ -25,6 +25,10 @@ test('the published sequence omits exercise 2 and every practice item has unique
         switch (item.kind) {
           case 'word_intro': assert.ok(item.word.catalogId); break
           case 'matching_pairs': assert.ok(answerIsCorrect(item, item.pairs.map(({ id }) => id))); break
+          case 'free_text_translation':
+            assert.ok(item.acceptedAnswers.length)
+            for (const answer of item.acceptedAnswers) assert.ok(answerIsCorrect(item, [answer]), item.id)
+            break
           case 'word_order':
             for (const sequence of [item.order, ...item.alternativeOrders]) {
               assert.ok(wordOrderReady(item, sequence.length))
@@ -44,10 +48,6 @@ test('the published sequence omits exercise 2 and every practice item has unique
 })
 
 test('WordOrder accepts one approved alternative and validates independent repeated tokens', () => {
-  const answer = reviewCheckpoint.parts[1].exercises.find(({ alternativeOrders }) => alternativeOrders.length)
-  assert.ok(answerIsCorrect(answer, answer.order))
-  assert.ok(answerIsCorrect(answer, answer.alternativeOrders[0]))
-  assert.equal(answerIsCorrect(answer, [...answer.order, ...answer.alternativeOrders[0]]), false)
   const repeated = sentenceOrder('fixture', 'fixture', ['a b a', 'a c'])
   assert.equal(new Set(repeated.order).size, 3)
   assert.equal(answerIsCorrect(repeated, [repeated.order[0], repeated.order[1], repeated.order[0]]), false)

@@ -26,10 +26,27 @@ export const lessonTwoVocabulary = [
   ['midagi', 'что-нибудь', 'midagi', 'bc9771f9-6e64-45de-94fe-13e3d5c8dded'],
   ['isu', 'аппетит', 'isu, -, -', 'f30100da-393f-4c5d-adea-54b029e85d70'],
 ]
-const words: WordIntro[] = lessonTwoVocabulary.map(([et, ru, forms, catalogId], index) => ({
-  id: `l2-word-${et.normalize('NFD').replace(/\p{Diacritic}/gu, '')}`, kind: 'word_intro', prompt: et,
-  explanation: ru, word: { et, ru, forms, catalogId }, source: { page: 17, item: index + 1 },
-}))
+function vocabularyCards(entries: string[][], page: number): WordIntro[] {
+  return entries.map(([et, ru, forms, catalogId], index) => ({
+    id: `l2-word-${et.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/ /g, '-')}`, kind: 'word_intro',
+    prompt: et, explanation: ru, word: { et, ru, forms: forms || undefined, catalogId }, source: { page, item: index + 1 },
+  }))
+}
+const words = vocabularyCards(lessonTwoVocabulary, 17)
+const infinitiveVocabulary = [
+  ...vocabularyCards([
+    ['oskama', 'уметь, уметь, умею / знать, знать, знаю', 'oskama, osata, oskan', '17011008-a4c6-4719-9207-6a9cbcbbec17'],
+    ['tegema', 'делать, делать, делаю', 'tegema, teha, teen', '816a94c0-ab1d-4be8-bffa-d9930fa56ff0'],
+    ['nägema', 'видеть, видеть, вижу', 'nägema, näha, näen', '1ed49995-0f63-4642-855f-fcbdcbcce91f'],
+  ], 18),
+  ...vocabularyCards([
+    ['rääkima', 'говорить, говорить, говорю', 'rääkima, rääkida, räägin', 'eac1c096-f80b-4042-9d67-e1315bdf82be'],
+  ], 19),
+]
+const presentVocabulary = vocabularyCards([
+  ['aru saama', 'понимать', 'aru saama, aru saada, saan aru', '3e77cc49-c906-48ea-a5b9-466d84fff5a8'],
+  ['hästi', 'хорошо', '', '28c7bad3-dd9c-48b5-93e6-9c501ff032d0'],
+], 20)
 
 const text = (value: string): TheoryPanel => ({ kind: 'paragraph', text: value })
 const note = (value: string): TheoryPanel => ({ kind: 'note', text: value })
@@ -62,10 +79,7 @@ const infinitives = [
     text('Из этих трех форм впоследствии придется образовывать другие грамматические категории. Например, прошедшее время, повелительное наклонение и т.п. Поэтому в учебнике мы будем всегда давать 3 формы глагола, а вам придется их выучить!'),
     table([[highlight('rääki', 'ma'), highlight('rääki', 'da'), highlight('räägi', 'n')]], ['MA-форма', 'DA-форма', '«Я» форма'], [0, 1, 2]),
   ),
-  table([
-    ['oska/ma, osata, -n', 'уметь, уметь, умею / знать, знать, знаю'], ['tegema, teha, teen', 'делать, делать, делаю'],
-    ['nägema, näha, näen', 'видеть, видеть, вижу'], ['rääki/ma, -da, räägin', 'говорить, говорить, говорю'],
-  ], undefined, [0]),
+
 ]
 
 const threeForms = table([['говорить', 'говорить', 'говорю'], ['rääkima', 'rääkida', highlight('räägi', 'n')]], ['-ma', '-da', '«Я»'], [0, 1, 2])
@@ -90,7 +104,6 @@ const affirmative = [
       ['Я понимаю.', 'Ты понимаешь.', 'Он, она понимает.', 'Мы понимаем.', 'Вы понимаете.', 'Они понимают.'][index],
     ]), undefined, [0]),
   ),
-  table([['aru saama, aru saada, saan aru', 'понимать'], ['hästi', 'хорошо']], undefined, [0]),
 ]
 const negative = [
   heading('MA EI RÄÄGI, SA EI RÄÄGI, TA EI RÄÄGI…', 'Я не говорю, ты не говоришь, он не говорит…'),
@@ -119,14 +132,16 @@ export const secondLesson = defineLesson({
   ],
   parts: [
     { partId: 'courtesy-phrases', page: '17', kind: 'theory', templateType: 'phrases', title: 'Palun ja aitäh!',
-      presentation: { introLabel: 'Пожалуйста и спасибо!' }, panels: [{ kind: 'phrases', silent: true, items: phrases.map(([et, ru]) => ({ et, ru })) }] },
+      panels: [{ kind: 'phrases', items: phrases.map(([et, ru]) => ({ et, ru })) }] },
     { partId: 'courtesy-vocabulary', page: '17', kind: 'practice', templateType: 'word_intro', title: 'Новая лексика', exercises: words },
     { partId: 'ex04-1-translate-phrases', page: '18', kind: 'practice', templateType: 'multiple_choice', title: 'Переведите', exercises: phraseChoices },
     { partId: 'ma-da-infinitives', page: '18–19', kind: 'theory', templateType: 'theory', title: 'MA- и DA-инфинитив', panels: infinitives },
+    { partId: 'infinitive-vocabulary', page: '18–19', kind: 'practice', templateType: 'word_intro', title: 'Новая лексика', exercises: infinitiveVocabulary },
     { partId: 'ex05-translate-infinitives', page: '19', kind: 'practice', templateType: 'multiple_choice', title: 'Переведите глаголы', exercises: verbTranslations },
     { partId: 'ex06-match-infinitives', page: '20', kind: 'practice', templateType: 'matching_pairs', title: 'Соедините', exercises: [infinitivePairs] },
     { partId: 'ex07-1-select-infinitive-pairs', page: '20', kind: 'practice', templateType: 'multiple_choice', title: 'Переведите', exercises: translationsOfPairs },
     { partId: 'present-affirmative', page: '20–21', kind: 'theory', templateType: 'theory', title: 'Спряжение глаголов', panels: affirmative },
+    { partId: 'present-vocabulary', page: '20', kind: 'practice', templateType: 'word_intro', title: 'Новая лексика', exercises: presentVocabulary },
     { partId: 'ex08-tegema', page: '21', kind: 'practice', templateType: 'fill_blank', title: 'Tegema', exercises: tegemaForms, examples: ['Ma teen.'] },
     { partId: 'ex09-oskama', page: '21', kind: 'practice', templateType: 'fill_blank', title: 'Oskama', exercises: oskamaForms, examples: ['Te oskate.'] },
     { partId: 'ex10-nagema', page: '21', kind: 'practice', templateType: 'fill_blank', title: 'Nägema', exercises: nagemaForms, examples: ['Ma näen.'] },
@@ -144,10 +159,14 @@ export const secondLesson = defineLesson({
   references: [
     { id: 'tere-a1-02-present-spikker', title: 'SPIKKER — ШПАРГАЛКА',
       exerciseIds: [...tegemaForms, ...oskamaForms, ...nagemaForms, ...andmaForms, ...aruTranslation, ...personalGaps].map(({ id }) => id),
-      panels: [table(people.map((person, index) => [person, endings[index]]), undefined, [0, 1])] },
+      panels: [{ kind: 'content-group', tone: 'theory', padding: 'none', panels: [
+        table(people.map((person, index) => [person, highlight('', endings[index])]), undefined, [0, 1]),
+      ] }] },
     { id: 'tere-a1-02-negative-spikker', title: 'SPIKKER — ШПАРГАЛКА',
       exerciseIds: [...negativeTegema, ...negativeTranslations, ...mixedTegema, ...mixedGaps].map(({ id }) => id),
-      panels: [table(people.map((person) => [person, 'EI räägi Ø']), undefined, [0, 1])] },
+      panels: [{ kind: 'content-group', tone: 'theory', padding: 'none', panels: [
+        table(people.map((person) => [person, highlight('', 'EI räägi Ø')]), undefined, [0, 1]),
+      ] }] },
   ],
 })
 
@@ -157,7 +176,7 @@ export const reviewCheckpoint = defineLesson({
   parts: [
     { partId: 'review-ex01-olema', page: '24', title: 'Seda te juba oskate', kind: 'practice', templateType: 'fill_blank',
       examples: ['Kes sa oled?'], exercises: checkpointGaps },
-    { partId: 'review-ex02-dialogues', page: '24', title: 'Tõlkige! Переведите.', kind: 'practice', templateType: 'word_order',
+    { partId: 'review-ex02-dialogues', page: '24', title: 'Tõlkige! Переведите.', kind: 'practice', templateType: 'free_text_translation',
       exercises: checkpointDialogues },
   ],
 })

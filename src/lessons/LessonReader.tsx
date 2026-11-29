@@ -1,3 +1,4 @@
+import { useStudyPronunciation } from '../useStudyPronunciation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
@@ -5,7 +6,7 @@ import type { Exercise, LessonProgress, WordIntro } from './engine'
 import { adjacentPart, firstIncompletePart, nextPartId, partExercises } from './lessonModel'
 import type { LessonDefinition } from './lessonModel'
 import { stageQuestionProgress, referencesForExercise } from './readerContent'
-import { exerciseTemplate, isFillBlank, isMultipleChoice, usesChoiceDraft } from './lessonTemplates'
+import { exerciseLabels, exerciseTemplate, isFillBlank, isMultipleChoice, usesChoiceDraft } from './lessonTemplates'
 import { checkRetry, continueRetry, masteredScores, practiceFinished, reviewQuestions } from './reviewQueue'
 import { MatchingCard } from './MatchingCard'
 import { foundMatchingPairs, recordMatchingPair } from './matchingProgress'
@@ -24,6 +25,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   lesson: LessonDefinition; progress: LessonProgress; current: () => LessonProgress; save: (progress: LessonProgress) => void
   onClose: () => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]; cloud: boolean; warnings: ReactNode; completedMenu: boolean; onReplay: () => void; onResume: () => void
 }) {
+  const { pronounce, stop, speechMessage } = useStudyPronunciation()
   const [showBest, setShowBest] = useState(false)
   const [answered, setAnswered] = useState<Exercise>()
   const reader = useRef<HTMLDivElement>(null)
@@ -49,30 +51,34 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const matching = matchingExercise && matchingExercise.kind === 'matching_pairs' && matchingExercise.matchingMode !== 'submit'
     ? matchingExercise : undefined
   const bookChoice = !result && usesChoiceDraft(active) ? active : undefined
-  const selectedOption = bookChoice?.options.find(({ id }) => progress.choiceDraft?.exerciseId === bookChoice.id &&
-    progress.choiceDraft.optionId === id)?.id
+  const choiceOptions = bookChoice && bookChoice.kind !== 'free_text_translation' ? bookChoice.options : []
+  const selectedOption = bookChoice?.kind === 'free_text_translation'
+    ? (draftQuestion?.id === bookChoice.id ? progress.choiceDraft?.optionId : undefined)
+    : choiceOptions.find(({ id }) => progress.choiceDraft?.exerciseId === bookChoice?.id &&
+    progress.choiceDraft?.optionId === id)?.id
   const selectedOrder = bookChoice && progress.choiceDraft?.exerciseId === bookChoice.id
-    ? [...new Set(progress.choiceDraft.order ?? [])].filter((id) => bookChoice.options.some((option) => option.id === id)) : []
+    ? [...new Set(progress.choiceDraft.order ?? [])].filter((id) => choiceOptions.some((option) => option.id === id)) : []
   const newWord = !result && active?.kind === 'word_intro' ? active : undefined
   const catalogWord = newWord && catalogWords.find(({ catalogId }) => catalogId === newWord.word.catalogId)
   const catalogForms = studyGrammarRows(catalogWord?.partOfSpeech, catalogWord?.grammaticalForms).map(({ value }) => value)
   const introForms = catalogForms.length ? catalogForms : newWord?.word.forms?.split(', ') ?? []
   const fillBlankStep = isFillBlank(bookChoice)
   const multipleChoiceStep = isMultipleChoice(bookChoice)
-  const wordOrderStep = bookChoice?.kind === 'word_order'
+  const wordOrderStep = bookChoice?.kind === 'word_order' || bookChoice?.kind === 'free_text_translation'
   const theoryPresentation = !result && part.kind === 'theory' ? part.presentation : undefined
   const keyPhrasesStep = !result && part.templateType === 'phrases'
   const references = active && !result ? referencesForExercise(lesson.references ?? [], active.id) : []
   const reference = references.length > 0
-    ? <LessonReferenceSheet key={active?.id} references={references} compactTrigger={fillBlankStep} />
+    ? <LessonReferenceSheet key={active?.id} references={references} />
     : undefined
   const matchedPairs = matching ? foundMatchingPairs(matching, progress) : []
   const stageProgress = result || matching ? undefined : stageQuestionProgress(partQuestions, partScores, active?.id)
 
   useLayoutEffect(() => {
+    stop()
     reader.current?.scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
-  }, [part.partId, result, active?.id])
+  }, [part.partId, result, active?.id, stop])
 
   useLayoutEffect(() => {
     if (!bookChoice && active?.kind !== 'matching_pairs') return
@@ -121,6 +127,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     <div className="reader-scroll" ref={reader}>
       <div className="reader-content">
       {warnings}
+      <span className="sr-only" role="status">{speechMessage}</span>
       {result ? <div className="reader-panel">
         {completedMenu ? showBest ? <LessonResult bestOnly best={best}
           detail={bestAttempt(progress)?.summary} /> : <div className="reader-result">
@@ -146,20 +153,19 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
         </ReaderAction>
       </div> : <>
         <div className="reader-panel">
-          {part.examples?.length && !retrying ? <aside aria-label="Образцы">
+          {part.examples?.length ? <aside aria-label="Образцы">
             <p className="reader-instruction">{part.examples.length === 1 ? 'Образец' : 'Образцы'}</p>
             {part.examples.map((example) => <p key={example}>{example}</p>)}
           </aside> : null}
-          {retrying && <p role="status">Повторение ошибок</p>}
-          {!fillBlankStep && reference}
+          {!fillBlankStep && !wordOrderStep && reference}
           {part.kind === 'theory' ? <>
-            {theoryPresentation?.introLabel && <div className="reader-phrase-intro">
-              <p className="lesson-accent-heading">{theoryPresentation.introLabel}</p>
-              <h2>{part.title}</h2>
+            {(keyPhrasesStep || theoryPresentation?.introLabel) && <div className="reader-phrase-intro">
+              <p className="lesson-accent-heading">{keyPhrasesStep ? exerciseLabels.phrasesIntro : theoryPresentation?.introLabel}</p>
+              <h2>{keyPhrasesStep ? exerciseLabels.phrasesTitle : part.title}</h2>
             </div>}
-            {part.panels.map((panel, panelIndex) => <TheoryCard key={panelIndex} panel={panel} />)}
+            {part.panels.map((panel, panelIndex) => <TheoryCard key={panelIndex} panel={panel} onPlayPhrase={(text) => pronounce(text, 'et')} />)}
           </> : matching ? <MatchingCard key={matching.id} actionTarget={actionTarget} matched={matchedPairs}
-            pairs={matching.pairs} shuffleKey={`${progress.attemptSeed ?? ''}:${matching.id}`} prompt={matching.instruction ?? matching.prompt}
+            pairs={matching.pairs} shuffleKey={`${progress.attemptSeed ?? ''}:${matching.id}`} prompt={matching.instruction ?? exerciseLabels.matchingPairs}
             leftLabel={matching.columnLabels?.left ?? 'Левая колонка'} rightLabel={matching.columnLabels?.right ?? 'Правая колонка'}
             onMatch={(left, right) => {
               const previous = current()
@@ -172,7 +178,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               if (practiceFinished(partQuestions, previous, lesson.repeatErrors)) advancePart()
               else save({ ...previous, choiceDraft: undefined })
             }} /> : bookChoice ? <BookChoiceCard key={bookChoice.id} actionTarget={actionTarget} exercise={bookChoice} attemptSeed={progress.attemptSeed ?? ''} selected={selectedOption}
-            score={retrying ? progress.choiceDraft?.reviewScore : progress.attempt[bookChoice.id]} order={selectedOrder} reference={fillBlankStep ? reference : undefined}
+            score={retrying ? progress.choiceDraft?.reviewScore : progress.attempt[bookChoice.id]} order={selectedOrder} reference={reference}
+            onPlayAudio={(text) => pronounce(text, (bookChoice.kind === 'multiple_choice' ? bookChoice.promptLanguage ?? bookChoice.book?.language : undefined) ?? 'ru')}
             onOrder={(order) => {
               const previous = current()
               if (retrying ? previous.choiceDraft?.reviewScore === undefined : !hasScore(previous.attempt, bookChoice.id)) {
@@ -188,7 +195,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               const draft = previous.choiceDraft
               if (draft?.exerciseId !== bookChoice.id || (!retrying && hasScore(previous.attempt, bookChoice.id))) return
               const inputs = bookChoice.kind === 'word_order' ? selectedOrder : [draft.optionId]
-              if (inputs.length && inputs.every((id) => bookChoice.options.some((option) => option.id === id)) &&
+              if (inputs.length && (bookChoice.kind === 'free_text_translation' || inputs.every((id) => choiceOptions.some((option) => option.id === id))) &&
                   (bookChoice.kind !== 'word_order' || wordOrderReady(bookChoice, inputs.length))) {
                 save(retrying ? checkRetry(previous, bookChoice, inputs) :
                   markAnswer(previous, bookChoice, inputs, exercises, cloud, lesson.repeatErrors))

@@ -21,9 +21,24 @@ export function useStudyPronunciation() {
   }, [])
   useEffect(() => () => cancel.current(), [])
 
-  function pronounce(text: string) {
+  function pronounce(text: string, fallbackLanguage?: 'et' | 'ru') {
     stop()
-    cancel.current = player.play(pronunciationUrl(text, import.meta.env.VITE_SUPABASE_URL), setStatus)
+    const url = fallbackLanguage === 'ru' ? undefined : pronunciationUrl(text, import.meta.env.VITE_SUPABASE_URL)
+    if (!url && fallbackLanguage && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = fallbackLanguage === 'ru' ? 'ru-RU' : 'et-EE'
+      utterance.onstart = () => setStatus('playing')
+      utterance.onend = () => setStatus('idle')
+      utterance.onerror = () => setStatus('error')
+      cancel.current = () => {
+        utterance.onstart = utterance.onend = utterance.onerror = null
+        window.speechSynthesis.cancel()
+      }
+      setStatus('loading')
+      window.speechSynthesis.speak(utterance)
+      return
+    }
+    cancel.current = player.play(url, setStatus)
   }
 
   return { pronounce, speechMessage: messages[audioStatus], audioStatus, stop }

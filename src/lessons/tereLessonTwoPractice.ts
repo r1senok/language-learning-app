@@ -1,3 +1,4 @@
+import { exerciseLabels } from './lessonTemplates.ts'
 import type { FillBlank, MultipleChoice, WordOrderExercise } from './engine.ts'
 
 const options = (texts: readonly string[]) => [...new Set(texts)].map((text) => ({ id: text, text }))
@@ -11,7 +12,7 @@ function choices(page: number, number: number, rows: [string, string[]][], promp
   return rows.map(([prompt, answers], index) => ({
     ...question(page, number, index + 1, prompt, answers.join(' / '), subsection),
     kind: 'multiple_choice', promptLanguage, optionLanguage: promptLanguage === 'ru' ? 'et' : 'ru',
-    instruction: 'Выберите перевод', presentation: { kind: 'speech', silent: true },
+    instruction: exerciseLabels.translationChoice, presentation: { kind: 'speech' }, optionLimit: 4,
     correct: answers[0], accepted: answers, options: options(bank),
   }))
 }
@@ -39,7 +40,7 @@ export const translationsOfPairs = choices(20, 7, [
 
 export const infinitivePairs = {
   ...question(20, 6, 1, 'Ühendage! Соедините.', 'Соедините MA- и DA-инфинитивы.'),
-  kind: 'matching_pairs' as const,
+  kind: 'matching_pairs' as const, instruction: exerciseLabels.matchingPairs,
   pairs: [
     ['tegema', 'teha'], ['osata', 'oskama'], ['nägema', 'näha'], ['olema', 'olla'],
     ['anda', 'andma'], ['rääkima', 'rääkida'], ['võtma', 'võtta'],
@@ -118,7 +119,7 @@ export const affirmativeTranslations = translation(22, 14, [
 ], 1)
 
 export const negativeTegema = people.slice(1).map((subject, index) =>
-  gap(23, 15, index + 2, `${subject} ….`, 'ei tee', ['ei tee', ...verb.tegema.slice(0, 6)], 'делать – делать – делаю · tegema – teha – teen'))
+  gap(23, 15, index + 2, `${subject} ….`, 'ei tee', ['ei tee', ...verb.tegema.slice(0, 3).map((form) => `ei ${form}`)], 'делать – делать – делаю · tegema – teha – teen'))
 
 const negativePrompts: [string, string][][] = [
   [['Они не дают.', 'Nad'], ['Ты не даешь.', 'Sa'], ['Он, она не дает.', 'Ta'], ['Вы не даете.', 'Te'], ['Я не даю.', 'Ma']],
@@ -129,7 +130,7 @@ export const negativeTranslations = negativePrompts.flatMap((rows, group) => {
   const answer = `ei ${verb[name][6]}`
   const cue = group === 0 ? 'давать – давать – даю · andma – anda – annan' :
     'понимать – понимать – понимаю · aru saama – aru saada – saan aru'
-  return rows.map(([ru, subject], index) => gap(23, 16, index + 2, `${subject} ….`, answer, [answer, ...verb[name].slice(0, 6)], `${cue} · ${ru}`, group + 1))
+  return rows.map(([ru, subject], index) => gap(23, 16, index + 2, `${subject} ….`, answer, [answer, ...verb[name].slice(0, 3).map((form) => `ei ${form}`)], `${cue} · ${ru}`, group + 1))
 })
 
 export const mixedTegema = [
@@ -171,6 +172,8 @@ const dialogues: [string, string[]][][] = [
   [['Доброе утро!', ['Tere hommikust!']], ['Привет!', ['Tervist!']]],
   [['До встречи!', ['Kohtumiseni!', 'Nägemiseni!']], ['Хорошего дня!', ['Head päeva!']]],
 ]
-export const checkpointDialogues = dialogues.flatMap((lines, index) => lines.map(([ru, answers], line) =>
-  sentenceOrder(`review-01-02-ex2-q${index + 1}-${line ? 'b' : 'a'}`, ru, answers,
-    { page: 24, exercise: 2, item: index + 1, key: 215 }, `Диалог ${index + 1} · ${line ? 'B' : 'A'}`)))
+export const checkpointDialogues = dialogues.flatMap((lines, index) => lines.map(([prompt, acceptedAnswers], line) => ({
+  id: `review-01-02-ex2-q${index + 1}-${line ? 'b' : 'a'}`,
+  kind: 'free_text_translation' as const, prompt, acceptedAnswers, explanation: acceptedAnswers.join(' / '),
+  source: { page: 24, exercise: 2, item: index + 1, key: 215 }, context: `Диалог ${index + 1} · ${line ? 'B' : 'A'}`,
+})))
