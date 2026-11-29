@@ -2,7 +2,7 @@ import { hasScore, moveLessonStage, normalizeTranslation } from './engine.ts'
 import type { LessonProgress } from './engine.ts'
 import { defineLesson } from './lessonModel.ts'
 import type { TheoryPanel } from './readerContent.ts'
-import { kasTranslations, kesMis, languageTranslations, pictureQuestions, reviewConjugation, reviewPrincipalForms, reviewPronouns } from './tereLessonThreePractice.ts'
+import { kasTranslations, kesMis, languageTranslations, reviewConjugation, reviewPrincipalForms, reviewPronouns } from './tereLessonThreePractice.ts'
 import { lessonThreeVocabulary } from './tereLessonThreeVocabulary.ts'
 
 const title = 'Kas te räägite eesti keelt?'
@@ -86,7 +86,9 @@ function restoreLessonThree(progress: LessonProgress): LessonProgress {
   const stageDrafts = progress.stageDrafts && Object.fromEntries(Object.entries(progress.stageDrafts)
     .map(([step, draft]) => [step, restoreDraft(draft) ?? draft]))
   const restored = { ...progress, choiceDraft: restoreDraft(progress.choiceDraft), stageDrafts }
-  return restored.stepId === 'ex02-complete-dialogues' ? moveLessonStage(restored, 'dialogue-vocabulary') : restored
+  if (restored.stepId === 'ex02-complete-dialogues') return moveLessonStage(restored, 'dialogue-vocabulary')
+  if (restored.stepId === 'ex06-picture-questions') return moveLessonStage(restored, 'kas-theory')
+  return restored
 }
 
 export const thirdLesson = defineLesson({
@@ -96,6 +98,7 @@ export const thirdLesson = defineLesson({
     { page: 26, exercise: '2', medium: 'ungraded-writing' },
     { page: 25, medium: 'audio', resource: 12 }, { page: 27, exercise: '3', medium: 'audio', resource: 13 },
     { page: 27, exercise: '4.2', medium: 'audio', resource: 67 }, { page: 28, medium: 'video', resource: 7 },
+    { page: 29, exercise: '6', medium: 'image', reason: 'requires_missing_image' },
     { page: 29, exercise: '7', medium: 'audio', resource: 14 }, { page: 29, medium: 'video', resource: 8 },
     { page: 29, exercise: '8.2', medium: 'audio', resource: 68 },
     { page: 30, exercise: '9', medium: 'oral' }, { page: 30, exercise: '10', medium: 'external-qr' },
@@ -120,8 +123,6 @@ export const thirdLesson = defineLesson({
     ] },
     vocabularyPart('noun-vocabulary', 28),
     { partId: 'ex05-kes-mis', page: '28', title: 'Кто? Что?', kind: 'practice', templateType: 'fill_blank', exercises: kesMis },
-    { partId: 'ex06-picture-questions', page: '29', title: 'Кто? Что?', kind: 'practice', templateType: 'multiple_choice', exercises: pictureQuestions,
-      examples: ['Mis see on? — See on telefon. Kes see on? — See on …'] },
     { partId: 'kas-theory', page: '29', title: 'Вопросительное слово KAS?', kind: 'theory', templateType: 'theory', panels: [
       { kind: 'heading', title: 'KÜSISÕNA KAS?', subtitle: 'Вопросительное слово KAS?' }, kasTheory,
     ] },

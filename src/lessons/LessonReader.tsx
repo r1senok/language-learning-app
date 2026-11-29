@@ -40,6 +40,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const result = completedMenu || progress.stepId === '@result'
   const best = courseProgress(progress).bestResult ?? 0
   const finishedAttempt = progress.activeAttempt && progress.history?.[progress.activeAttempt.id]
+  const savedSummary = finishedAttempt ? finishedAttempt.summary : undefined
   const resumable = progress.stepId && progress.stepId !== '@result' && !finishedAttempt
   const partScores = lesson.repeatErrors ? masteredScores(progress) : progress.attempt
   const part = parts.find((item) => item.partId === progress.stepId) ?? firstIncompletePart(parts, partScores) ?? parts[parts.length - 1]
@@ -151,7 +152,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
           detail={bestAttempt(progress)?.summary} /> : <div className="reader-result">
           <h2>{lesson.checkpointTitle ?? `Урок ${lesson.number} завершён`}</h2>
           <p>Лучший результат: {best}%</p>
-        </div> : <LessonResult summary={lessonResult(exercises, progress)}
+        </div> : <LessonResult summary={savedSummary ? { ...savedSummary, errors: savedSummary.total - savedSummary.correct, best } :
+          lessonResult(exercises, progress)}
           improvement={finishedAttempt?.previousBest === undefined ? undefined :
             finishedAttempt.summary.percent === best ? finishedAttempt.summary.percent - finishedAttempt.previousBest : undefined} />}
         <ReaderAction target={actionTarget}>

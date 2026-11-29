@@ -26,7 +26,7 @@ export type LessonDefinition = {
   checkpointTitle?: string
   checkpointSubtitle?: string
   repeatErrors?: boolean
-  deferredSources?: readonly { page: number; exercise?: string; medium: string; resource?: number }[]
+  deferredSources?: readonly { page: number; exercise?: string; medium: string; resource?: number; reason?: 'requires_missing_image' }[]
   parts: readonly LessonPart[]
   references?: ReferenceContent[]
   legacyExerciseIds?: readonly string[]

@@ -1,6 +1,5 @@
 import { sentenceOrder } from './wordBank.ts'
-import type { FillBlank, FreeTextTranslation, MultipleChoice } from './engine.ts'
-import { exerciseLabels } from './lessonTemplates.ts'
+import type { FillBlank, FreeTextTranslation } from './engine.ts'
 
 function written(id: string, page: number, exercise: number, item: number, prompt: string,
   acceptedAnswers: string[], settings: Pick<FreeTextTranslation, 'context' | 'gap'> = {}): FreeTextTranslation {
@@ -41,18 +40,6 @@ export const kesMis = [
   options: ['Kes', 'Mis'].map((text) => ({ id: text, text })),
   source: { page: 28, exercise: 5, item: index + 1, key: 215 },
 }))
-
-export const pictureQuestions = [
-  ['Телефон', 'Mis'], ['Человек', 'Kes'], ['Компьютер', 'Mis'], ['Дом', 'Mis'],
-  ['Деньги', 'Mis'], ['Человек', 'Kes'], ['Картина', 'Mis'], ['Машина', 'Mis'],
-  ['Ручка', 'Mis'], ['Учебник', 'Mis'], ['Лист с упражнением', 'Mis'], ['Человек', 'Kes'],
-].map(([description, interrogative], index): MultipleChoice => {
-  const correct = `${interrogative} see on?`
-  return { id: `l3-ex6-picture-${index + 1}`, kind: 'multiple_choice', prompt: `Рисунок ${index + 1} · ${description}`,
-    correct, explanation: correct, instruction: exerciseLabels.questionChoice, promptLanguage: 'ru', optionLanguage: 'et',
-    options: ['Kes see on?', 'Mis see on?'].map((text) => ({ id: text, text })),
-    source: { page: 29, exercise: 6, item: index + 1 } }
-})
 
 export const kasTranslations = translations(29, 8, [
   ['Ты читаешь?', 'Kas sa loed?'], ['Она знает русский язык?', 'Kas ta oskab vene keelt?'],
