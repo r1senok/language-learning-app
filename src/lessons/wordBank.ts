@@ -36,23 +36,47 @@ export function wordTokenLabel(text: string) {
   ).trim()
 }
 
+function isStudyWord(label: string) {
+  return /\p{Script=Latin}/u.test(label) && /^[\p{Script=Latin}\p{M}\p{N}'’‐‑-]+$/u.test(label)
+}
+
 export function wordOrderSequences(exercise: WordOrderExercise) {
-  const punctuation = new Set(exercise.options.filter(({ text }) => !wordTokenLabel(text)).map(({ id }) => id))
-  return [exercise.order, ...exercise.alternativeOrders ?? []].map((sequence) =>
-    sequence.filter((id) => !punctuation.has(id)))
+  const labels = new Map(exercise.options.map(({ id, text }) => [id, wordTokenLabel(text)]))
+  return [exercise.order, ...exercise.alternativeOrders ?? []]
+    .map((sequence) => sequence.filter((id) => labels.get(id) !== ''))
+    .filter((sequence) => sequence.length > 0 && sequence.every((id) => isStudyWord(labels.get(id) ?? '')))
+}
+
+export function wordOrderBank(exercise: WordOrderExercise, selected: string[], attemptSeed = '') {
+  const { id, options } = exercise
+  const sequences = wordOrderSequences(exercise)
+  const candidates = shuffledOptions(sequences, `${attemptSeed}:${id}:variant`)
+  const selectedIds = new Set(selected)
+  const sequence = candidates.reduce<string[]>((best, candidate) =>
+    candidate.filter((id) => selectedIds.has(id)).length > best.filter((id) => selectedIds.has(id)).length
+      ? candidate : best, candidates[0] ?? [])
+  const ids = new Set(sequence)
+  return shuffledWordBank(id, options.filter((option) => ids.has(option.id)), sequence, attemptSeed)
 }
 
 export function sentenceOrder(id: string, prompt: string, answers: string[], source: WordOrderExercise['source'], context?: string): WordOrderExercise {
   const bank: WordOrderExercise['options'] = []
-  const orders = answers.map((answer) => {
+  const variants = answers.map((answer) => ({ answer, words: answer.trim().split(/\s+/u) }))
+    .filter(({ words }) => {
+      const labels = words.map(wordTokenLabel).filter(Boolean)
+      return labels.length > 0 && labels.every(isStudyWord)
+    })
+  if (variants.length === 0) throw new Error(`Word Order exercise ${id} requires an Estonian answer`)
+
+  const orders = variants.map(({ words }) => {
     const used = new Set<string>()
-    return answer.split(' ').map((text) => {
+    return words.map((text) => {
       const token = bank.find((entry) => entry.text === text && !used.has(entry.id)) ?? { id: `token-${bank.length + 1}`, text }
       if (!bank.includes(token)) bank.push(token)
       used.add(token.id)
       return token.id
     })
   })
-  return { id, source, prompt, explanation: answers.join(' / '), context, silent: true,
+  return { id, source, prompt, explanation: variants.map(({ answer }) => answer).join(' / '), context, silent: true,
     kind: 'word_order', options: bank, order: orders[0], alternativeOrders: orders.slice(1) }
 }

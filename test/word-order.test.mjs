@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sortByEstonian } from '../src/domain/wordOrder.ts'
 import { answerIsCorrect, wordOrderReady } from '../src/lessons/engine.ts'
-import { sentenceOrder, shuffledWordBank, wordTokenLabel } from '../src/lessons/wordBank.ts'
+import { sentenceOrder, shuffledWordBank, wordOrderBank, wordOrderSequences, wordTokenLabel } from '../src/lessons/wordBank.ts'
 
 test('orders Estonian words with Õ, Ä, Ö and Ü after V and keeps the input order intact', () => {
   const input = ['ülikool', 'öö', 'õun', 'aed', 'või', 'ämber', 'zebra', 'sõna', 'šokolaad', 'taim', 'žanr']
@@ -42,4 +42,27 @@ test('Word Order grades normalized words in order and counts each repeated word 
   assert.equal(answerIsCorrect(question, [dash, second, conjunction, last]), false)
   assert.ok(shuffledWordBank(question.id, question.options, question.order).every(({ id }) => id !== dash))
   assert.equal(question.order.map((id) => question.options.find((option) => option.id === id).text).join(' '), 'Õun, õun — ja öö!')
+})
+
+test('Word Order chooses a complete variant without mixing vocabulary or quote variants', () => {
+  const exercise = sentenceOrder('fixture', 'Как это сказать?', [
+    'Ma ütlen „õun“ ja „õun“.', 'Ma ütlen «õun» ja "õun".', 'Ma ütlen „яблоко“.', 'Ma ütlen „pirn“.',
+  ])
+  const sequences = wordOrderSequences(exercise)
+  assert.equal(sequences.length, 3)
+  assert.ok(exercise.options.every(({ text }) => !/\p{Script=Cyrillic}/u.test(text)))
+  assert.throws(() => sentenceOrder('invalid', 'Как это сказать?', ['«яблоко»']), /requires an Estonian answer/)
+  for (const answer of sequences) {
+    const bank = wordOrderBank(exercise, answer, 'test')
+    assert.deepEqual(bank.map(({ id }) => id).sort(), [...answer].sort())
+    assert.ok(answerIsCorrect(exercise, answer))
+    assert.equal(new Set(bank.map(({ id }) => id)).size, bank.length)
+  }
+  assert.equal(sequences[0].filter((id) => wordTokenLabel(exercise.options.find((entry) => entry.id === id).text) === 'õun').length, 2)
+  for (const seed of ['', 'a', 'b', 'c']) {
+    const bank = wordOrderBank(exercise, [], seed)
+    const ids = new Set(bank.map(({ id }) => id))
+    assert.ok(sequences.some((answer) => answer.length === ids.size && answer.every((id) => ids.has(id))))
+    assert.deepEqual(wordOrderBank(exercise, [bank[0].id], seed), bank)
+  }
 })

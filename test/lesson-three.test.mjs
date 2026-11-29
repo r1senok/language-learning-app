@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { answerIsCorrect, emptyProgress, markAnswer } from '../src/lessons/engine.ts'
+import { wordOrderBank, wordTokenLabel } from '../src/lessons/wordBank.ts'
 import { lessonAccess, nextLearningNode } from '../src/lessons/learningPath.ts'
 import { openLesson, readLessonProgress } from '../src/lessons/lessonModel.ts'
 import { checkRetry, continueRetry, reviewQuestions } from '../src/lessons/reviewQueue.ts'
@@ -96,4 +97,14 @@ test('the required review gates only its designated lesson and becomes the recom
   assert.equal(nextLearningNode(nodes).checkpointId, reviewThree.id)
   assert.equal(nextLearningNode(nodes.map((node, index) => index === 2 ? { ...node, completed: true } :
     index === 3 ? { ...node, access: 'available' } : node)).number, 4)
+})
+
+test('the secretary question uses five Estonian cards and keeps the original display punctuation', () => {
+  const exercise = languageTranslations.find(({ id }) => id === 'l3-ex4-q11')
+  assert.equal(exercise.prompt, 'Как по-эстонски «секретарь»?')
+  const bank = wordOrderBank(exercise, [])
+  assert.deepEqual(bank.map(({ text }) => wordTokenLabel(text)).sort(), ['eesti', 'keeles', 'kuidas', 'on', 'sekretär'])
+  assert.equal(exercise.order.map((id) => exercise.options.find((entry) => entry.id === id).text).join(' '),
+    'Kuidas on eesti keeles „sekretär“?')
+  assert.ok(answerIsCorrect(exercise, exercise.order))
 })

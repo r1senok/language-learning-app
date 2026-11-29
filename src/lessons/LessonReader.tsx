@@ -1,10 +1,10 @@
-import { wordTokenLabel } from './wordBank'
+import { wordOrderBank } from './wordBank'
 import { soundFeedback } from '../domain/soundFeedback'
 import type { SoundEvent } from '../domain/soundFeedback'
 import { useStudyPronunciation } from '../useStudyPronunciation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
+import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage } from './engine'
 import type { Exercise, LessonProgress, WordIntro } from './engine'
 import { adjacentPart, firstIncompletePart, nextPartId, partExercises } from './lessonModel'
 import type { LessonDefinition } from './lessonModel'
@@ -59,8 +59,9 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     ? (draftQuestion?.id === bookChoice.id ? progress.choiceDraft?.optionId : undefined)
     : choiceOptions.find(({ id }) => progress.choiceDraft?.exerciseId === bookChoice?.id &&
     progress.choiceDraft?.optionId === id)?.id
-  const selectedOrder = bookChoice?.kind === 'word_order' && progress.choiceDraft?.exerciseId === bookChoice.id
-    ? [...new Set(progress.choiceDraft.order ?? [])].filter((id) => choiceOptions.some((option) => option.id === id && wordTokenLabel(option.text))) : []
+  const draftOrder = progress.choiceDraft?.exerciseId === bookChoice?.id ? progress.choiceDraft?.order ?? [] : []
+  const bank = bookChoice?.kind === 'word_order' ? wordOrderBank(bookChoice, draftOrder, progress.attemptSeed) : []
+  const selectedOrder = [...new Set(draftOrder)].filter((id) => bank.some((option) => option.id === id))
   const newWord = !result && active?.kind === 'word_intro' ? active : undefined
   const catalogWord = newWord && catalogWords.find(({ catalogId }) => catalogId === newWord.word.catalogId)
   const catalogForms = studyGrammarRows(catalogWord?.partOfSpeech, catalogWord?.grammaticalForms).map(({ value }) => value)
@@ -195,7 +196,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               if (practiceFinished(partQuestions, previous, lesson.repeatErrors)) advancePart()
               else save({ ...previous, choiceDraft: undefined })
             }} /> : bookChoice ? <BookChoiceCard key={bookChoice.id} actionTarget={actionTarget} exercise={bookChoice} attemptSeed={progress.attemptSeed ?? ''} selected={selectedOption}
-            score={retrying ? progress.choiceDraft?.reviewScore : progress.attempt[bookChoice.id]} order={selectedOrder} reference={reference}
+            score={retrying ? progress.choiceDraft?.reviewScore : progress.attempt[bookChoice.id]} order={selectedOrder} bank={bank} reference={reference}
             onPlayAudio={(text) => pronounce(text, (bookChoice.kind === 'multiple_choice' ? bookChoice.promptLanguage ?? bookChoice.book?.language : undefined) ?? 'ru')}
             onOrder={(order) => {
               const previous = current()
@@ -213,7 +214,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               if (draft?.exerciseId !== bookChoice.id || (!retrying && hasScore(previous.attempt, bookChoice.id))) return
               const inputs = bookChoice.kind === 'word_order' ? selectedOrder : [draft.optionId]
               if (inputs.length && (bookChoice.kind === 'free_text_translation' || inputs.every((id) => choiceOptions.some((option) => option.id === id))) &&
-                  (bookChoice.kind !== 'word_order' || wordOrderReady(bookChoice, inputs.length))) {
+                  (bookChoice.kind !== 'word_order' || inputs.length === bank.length)) {
                 const next = retrying ? checkRetry(previous, bookChoice, inputs) :
                   markAnswer(previous, bookChoice, inputs, exercises, cloud, lesson.repeatErrors)
                 commitAnswer(previous, next, retrying ? next.choiceDraft?.reviewScore : next.attempt[bookChoice.id])

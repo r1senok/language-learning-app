@@ -24,7 +24,7 @@ export const languageTranslations = translations(27, 4, [
   ['Поговорим лучше по-эстонски.', 'Räägime parem eesti keelt.', 'Räägime parem eesti keeles.'],
   ['Я говорю свободно по-русски.', 'Ma räägin vene keeles vabalt.', 'Ma räägin vene keelt vabalt.'],
   ['Как жаль!', 'Kui kahju!'],
-  ['Как по-эстонски «секретарь»?', 'Kuidas on eesti keeles „секретарь“?', 'Kuidas on eesti keeles «секретарь»?', 'Kuidas on eesti keeles "секретарь"?'],
+  ['Как по-эстонски «секретарь»?', 'Kuidas on eesti keeles „sekretär“?'],
   ['К сожалению, она не говорит по-эстонски, она только учит эстонский язык.',
     'Kahjuks ta ei räägi eesti keelt, ta alles õpib eesti keelt.',
     'Kahjuks ta ei räägi eesti keeles, ta alles õpib eesti keelt.'],
