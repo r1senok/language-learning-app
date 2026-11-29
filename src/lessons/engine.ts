@@ -1,3 +1,5 @@
+import { wordOrderSequences, wordTokenLabel } from './wordBank.ts'
+
 export type Option = { id: string; text: string }
 type BookQuestion = {
   lessonId: string; number: number; question: number; total: number; page: number
@@ -27,7 +29,7 @@ export const isBookChoice = (exercise?: Exercise): exercise is BookExercise =>
   (exercise?.kind === 'multiple_choice' || exercise?.kind === 'word_order') && exercise.book !== undefined
 
 export function wordOrderReady(exercise: WordOrderExercise, count: number) {
-  return [exercise.order, ...exercise.alternativeOrders ?? []].some((order) => order.length === count)
+  return wordOrderSequences(exercise).some((order) => order.length === count)
 }
 
 export function normalizeTranslation(text: string) {
@@ -46,9 +48,9 @@ export function answerIsCorrect(exercise: Exercise, selected: string[]) {
       exercise.pairs.every(({ id }, index) => selected[index] === id)
   }
   if (exercise.kind === 'word_order') {
-    const options = new Map(exercise.options.map(({ id, text }) => [id, text]))
-    return new Set(selected).size === selected.length && [exercise.order, ...exercise.alternativeOrders ?? []].some((order) =>
-      order.length === selected.length && order.every((id, index) => options.has(selected[index]) && options.get(selected[index]) === options.get(id)))
+    const options = new Map(exercise.options.map(({ id, text }) => [id, wordTokenLabel(text)]))
+    return new Set(selected).size === selected.length && wordOrderSequences(exercise).some((order) =>
+      order.length === selected.length && order.every((id, index) => Boolean(options.get(selected[index])) && options.get(selected[index]) === options.get(id)))
   }
   return selected.length === 1 && (exercise.kind === 'multiple_choice' ? (exercise.accepted ?? [exercise.correct]).includes(selected[0]) : selected[0] === exercise.correct)
 }

@@ -1,3 +1,4 @@
+import { wordTokenLabel } from './wordBank'
 import { soundFeedback } from '../domain/soundFeedback'
 import type { SoundEvent } from '../domain/soundFeedback'
 import { useStudyPronunciation } from '../useStudyPronunciation'
@@ -58,8 +59,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     ? (draftQuestion?.id === bookChoice.id ? progress.choiceDraft?.optionId : undefined)
     : choiceOptions.find(({ id }) => progress.choiceDraft?.exerciseId === bookChoice?.id &&
     progress.choiceDraft?.optionId === id)?.id
-  const selectedOrder = bookChoice && progress.choiceDraft?.exerciseId === bookChoice.id
-    ? [...new Set(progress.choiceDraft.order ?? [])].filter((id) => choiceOptions.some((option) => option.id === id)) : []
+  const selectedOrder = bookChoice?.kind === 'word_order' && progress.choiceDraft?.exerciseId === bookChoice.id
+    ? [...new Set(progress.choiceDraft.order ?? [])].filter((id) => choiceOptions.some((option) => option.id === id && wordTokenLabel(option.text))) : []
   const newWord = !result && active?.kind === 'word_intro' ? active : undefined
   const catalogWord = newWord && catalogWords.find(({ catalogId }) => catalogId === newWord.word.catalogId)
   const catalogForms = studyGrammarRows(catalogWord?.partOfSpeech, catalogWord?.grammaticalForms).map(({ value }) => value)

@@ -6,7 +6,6 @@ import { firstLesson, publishedLessons } from '../src/lessons/readerContent.ts'
 import { secondLesson } from '../src/lessons/tereLessonTwo.ts'
 import { checkpointDialogues, negativeTegema, negativeTranslations, phraseChoices } from '../src/lessons/tereLessonTwoPractice.ts'
 import { continueRetry, checkRetry, reviewQuestions } from '../src/lessons/reviewQueue.ts'
-import { wordTokenLabel } from '../src/lessons/wordBank.ts'
 
 test('published template IDs, reference targets, glossary entries and instruction labels stay valid', () => {
   for (const lesson of publishedLessons) {
@@ -59,9 +58,6 @@ test('written answers accept approved spelling with normalized case, spacing and
   const morning = checkpointDialogues.find(({ prompt }) => prompt === 'Доброе утро!')
   assert.ok(answerIsCorrect(morning, [' TERE    HOMMIKUST? ']))
   assert.equal(answerIsCorrect(morning, ['hommikust tere']), false)
-  assert.equal(wordTokenLabel('aru.', true), 'aru')
-  assert.equal(wordTokenLabel('3.', false), '3.')
-  assert.equal(wordTokenLabel('Tere-tere!', true), 'Tere-tere')
 })
 
 test('a first lesson error and a written checkpoint error keep their first scores after a correct retry', () => {

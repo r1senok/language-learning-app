@@ -15,20 +15,31 @@ export function shuffledOptions<T>(items: readonly T[], key: string, pickIndex =
 }
 
 export function shuffledWordBank(questionId: string, options: Option[], answer: string[], attemptSeed = '') {
-  const labels = new Map(options.map(({ id, text }) => [id, text]))
-  const expected = answer.map((id) => labels.get(id))
+  const labels = new Map(options.map(({ id, text }) => [id, wordTokenLabel(text)]))
+  const words = options.filter(({ id }) => labels.get(id))
+  const expected = answer.map((id) => labels.get(id)).filter(Boolean)
   const isStraightAnswer = (bank: Option[]) => bank.length === expected.length && bank.length > 2 &&
-    (bank.every(({ text }, i) => text === expected[i]) ||
-      bank.every(({ text }, i) => text === expected[expected.length - 1 - i]))
-  let bank = shuffledOptions(options, `${attemptSeed}:${questionId}`)
+    (bank.every(({ id }, i) => labels.get(id) === expected[i]) ||
+      bank.every(({ id }, i) => labels.get(id) === expected[expected.length - 1 - i]))
+  let bank = shuffledOptions(words, `${attemptSeed}:${questionId}`)
   for (let retry = 0; retry < 12 && isStraightAnswer(bank); retry++) {
-    bank = shuffledOptions(options, `${attemptSeed}:${questionId}:${retry}`)
+    bank = shuffledOptions(words, `${attemptSeed}:${questionId}:${retry}`)
   }
   return bank
 }
 
-export function wordTokenLabel(text: string, terminal: boolean) {
-  return terminal ? text.replace(/[.!?]+$/u, '') || text : text
+export function wordTokenLabel(text: string) {
+  // Match words with internal connectors before stripping individual punctuation marks.
+  return text.normalize('NFC').toLocaleLowerCase('et').replace(
+    /[\p{L}\p{M}\p{N}]+(?:[-‐‑'’][\p{L}\p{M}\p{N}]+)*|\p{P}/gu,
+    (part) => /^\p{P}$/u.test(part) ? '' : part,
+  ).trim()
+}
+
+export function wordOrderSequences(exercise: WordOrderExercise) {
+  const punctuation = new Set(exercise.options.filter(({ text }) => !wordTokenLabel(text)).map(({ id }) => id))
+  return [exercise.order, ...exercise.alternativeOrders ?? []].map((sequence) =>
+    sequence.filter((id) => !punctuation.has(id)))
 }
 
 export function sentenceOrder(id: string, prompt: string, answers: string[], source: WordOrderExercise['source'], context?: string): WordOrderExercise {
