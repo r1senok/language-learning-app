@@ -32,6 +32,6 @@ export function WordOrder({ exercise, attemptSeed, order, score, actionTarget, o
           onClick={() => onOrder([...order, id])}>{label(id)}</button>)}
     </div>
     <ChoiceActionPanel target={actionTarget} ready={complete} score={score}
-      correctAnswer={[exercise.order, ...exercise.alternativeOrders ?? []].map((sequence) => sequence.map((id) => labels.get(id)).join(' ')).join(' / ')} onCheck={onCheck} onContinue={onContinue} />
+      correctAnswer={exercise.order.map((id) => labels.get(id)).join(' ')} onCheck={onCheck} onContinue={onContinue} />
   </div>
 }

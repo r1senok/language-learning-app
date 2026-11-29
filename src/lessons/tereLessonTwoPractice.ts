@@ -1,5 +1,6 @@
+import { sentenceOrder } from './wordBank.ts'
 import { exerciseLabels } from './lessonTemplates.ts'
-import type { FillBlank, MultipleChoice, WordOrderExercise } from './engine.ts'
+import type { FillBlank, MultipleChoice } from './engine.ts'
 
 const options = (texts: readonly string[]) => [...new Set(texts)].map((text) => ({ id: text, text }))
 const question = (page: number, exercise: number, item: number, prompt: string, explanation: string, subsection?: number) => ({
@@ -74,21 +75,6 @@ export const tegemaForms = forms(8, 'tegema', [0, 1, 2, 3, 4, 5], 'делать 
 export const oskamaForms = forms(9, 'oskama', [4, 5, 0, 1, 2, 3], 'уметь – уметь – умею · oskama – osata – oskan')
 export const nagemaForms = forms(10, 'nägema', [0, 1, 2, 3, 4, 5], 'видеть – видеть – вижу · nägema – näha – näen')
 export const andmaForms = forms(11, 'andma', [2, 1, 0, 3, 4, 5], 'давать – давать – даю · andma – anda – annan')
-
-export function sentenceOrder(id: string, prompt: string, answers: string[], source: WordOrderExercise['source'], context?: string): WordOrderExercise {
-  const bank: WordOrderExercise['options'] = []
-  const orders = answers.map((answer) => {
-    const used = new Set<string>()
-    return answer.split(' ').map((text) => {
-      const token = bank.find((entry) => entry.text === text && !used.has(entry.id)) ?? { id: `token-${bank.length + 1}`, text }
-      if (!bank.includes(token)) bank.push(token)
-      used.add(token.id)
-      return token.id
-    })
-  })
-  return { id, source, prompt, explanation: answers.join(' / '), context, silent: true,
-    kind: 'word_order', options: bank, order: orders[0], alternativeOrders: orders.slice(1) }
-}
 
 function translation(page: number, number: number, rows: [string, string][], subsection?: number, start = 1, context?: string) {
   return rows.map(([ru, et], index) => {

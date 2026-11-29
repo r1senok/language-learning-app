@@ -70,7 +70,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const theoryPresentation = !result && part.kind === 'theory' ? part.presentation : undefined
   const keyPhrasesStep = !result && part.templateType === 'phrases'
   const references = active && !result ? referencesForExercise(lesson.references ?? [], active.id) : []
-  const playPhrase = (text: string) => pronounce(text, 'et')
+  const playPhrase = (text: string, language: 'et' | 'ru' = 'et') => pronounce(text, language)
   const reference = references.length > 0
     ? <LessonReferenceSheet key={active?.id} references={references} onPlayPhrase={playPhrase} />
     : undefined

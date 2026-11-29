@@ -1,3 +1,4 @@
+import { sentenceOrder } from './wordBank.ts'
 import type { FillBlank, FreeTextTranslation, MultipleChoice } from './engine.ts'
 import { exerciseLabels } from './lessonTemplates.ts'
 
@@ -8,11 +9,12 @@ function written(id: string, page: number, exercise: number, item: number, promp
     ...settings }
 }
 const translations = (page: number, exercise: number, rows: [string, ...string[]][]) =>
-  rows.map(([prompt, ...answers], index) => written(`l3-ex${exercise}-q${index + 1}`, page, exercise, index + 1, prompt, answers))
+  rows.map(([prompt, ...answers], index) => sentenceOrder(`l3-ex${exercise}-q${index + 1}`, prompt, answers,
+    { page, exercise, item: index + 1, key: 215, subsection: 1 }))
 
 export const languageTranslations = translations(27, 4, [
   ['Я немного говорю по-эстонски.', ...['veidi', 'natuke'].flatMap((amount) =>
-    ['keeles', 'keelt'].map((form) => `Ma ${amount} räägin eesti ${form}.`))],
+    ['keeles', 'keelt'].flatMap((form) => [`Ma ${amount} räägin eesti ${form}.`, `Ma räägin ${amount} eesti ${form}.`]))],
   ['Я понимаю, но очень плохо.', 'Ma saan aru, aga väga halvasti.'],
   ['Я читаю и пишу, но не говорю.', 'Ma loen ja kirjutan, aga ei räägi.'],
   ['Я понимаю, но не говорю.', 'Ma saan aru, aga ei räägi.'],

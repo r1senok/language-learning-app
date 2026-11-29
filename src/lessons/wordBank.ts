@@ -1,4 +1,4 @@
-import type { Option } from './engine.ts'
+import type { Option, WordOrderExercise } from './engine.ts'
 
 export function shuffledOptions<T>(items: readonly T[], key: string, pickIndex = (value: number, size: number) => Math.floor(value / 2 ** 32 * size)) {
   let seed = 2166136261
@@ -29,4 +29,19 @@ export function shuffledWordBank(questionId: string, options: Option[], answer: 
 
 export function wordTokenLabel(text: string, terminal: boolean) {
   return terminal ? text.replace(/[.!?]+$/u, '') || text : text
+}
+
+export function sentenceOrder(id: string, prompt: string, answers: string[], source: WordOrderExercise['source'], context?: string): WordOrderExercise {
+  const bank: WordOrderExercise['options'] = []
+  const orders = answers.map((answer) => {
+    const used = new Set<string>()
+    return answer.split(' ').map((text) => {
+      const token = bank.find((entry) => entry.text === text && !used.has(entry.id)) ?? { id: `token-${bank.length + 1}`, text }
+      if (!bank.includes(token)) bank.push(token)
+      used.add(token.id)
+      return token.id
+    })
+  })
+  return { id, source, prompt, explanation: answers.join(' / '), context, silent: true,
+    kind: 'word_order', options: bank, order: orders[0], alternativeOrders: orders.slice(1) }
 }

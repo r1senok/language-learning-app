@@ -1,3 +1,5 @@
+import { hasScore, moveLessonStage, normalizeTranslation } from './engine.ts'
+import type { LessonProgress } from './engine.ts'
 import { defineLesson } from './lessonModel.ts'
 import type { TheoryPanel } from './readerContent.ts'
 import { kasTranslations, kesMis, languageTranslations, pictureQuestions, reviewConjugation, reviewPrincipalForms, reviewPronouns } from './tereLessonThreePractice.ts'
@@ -39,13 +41,6 @@ const sampleDialogues: [string, string, string[]][] = [
   ['Lisanna', 'Aron', ['Kas te räägite inglise keelt?', 'Ei, ma alles õpin.', 'Aga vene keelt?', 'Jah, muidugi. Ma ise õpetan vene keelt.']],
 ]
 
-const openDialogues = [
-  ['Vabandage!', 'Jah, palun.', 'Kas te räägite inglise keelt?', null, 'Oi, vabandage!'],
-  [null, 'Jah, palun.', null, 'Natuke oskan.', '… „язык“?', null],
-  [null, 'Jah, palun.', null, 'Natuke oskan, aga räägime parem eesti keeles.'],
-  [null, 'Ei, saksa keel on raske.', null, 'Saan aru, aga ei räägi.', null, 'Ei, ma ei räägi üldse soome keelt.'],
-]
-
 const cases = theory(
   paragraph('В эстонском языке 14 падежей. Но не пугайтесь! Они очень логичные.'),
   paragraph('Самыми важными являются 3 первых падежа: I – NIMETAV, II – OMASTAV, III – OSASTAV.'),
@@ -72,9 +67,33 @@ const kasTheory = theory(
   ] },
 )
 
+const translationQuestions = new Map([...languageTranslations, ...kasTranslations].map((question) => [question.id, question]))
+
+function restoreLessonThree(progress: LessonProgress): LessonProgress {
+  function restoreDraft(draft: LessonProgress['choiceDraft']) {
+    const question = draft && translationQuestions.get(draft.exerciseId)
+    if (!draft || !question || draft.order || !draft.optionId) return draft
+
+    const answers = [question.order, ...question.alternativeOrders ?? []]
+    const labels = new Map(question.options.map(({ id, text }) => [id, text]))
+    const savedAnswer = normalizeTranslation(draft.optionId)
+    const matchingOrder = answers.find((order) =>
+      normalizeTranslation(order.map((id) => labels.get(id)).join(' ')) === savedAnswer)
+    const checked = draft.retry ? draft.reviewScore !== undefined : hasScore(progress.attempt, draft.exerciseId)
+    return { ...draft, optionId: '', order: matchingOrder ?? (checked ? [] : undefined) }
+  }
+
+  const stageDrafts = progress.stageDrafts && Object.fromEntries(Object.entries(progress.stageDrafts)
+    .map(([step, draft]) => [step, restoreDraft(draft) ?? draft]))
+  const restored = { ...progress, choiceDraft: restoreDraft(progress.choiceDraft), stageDrafts }
+  return restored.stepId === 'ex02-complete-dialogues' ? moveLessonStage(restored, 'dialogue-vocabulary') : restored
+}
+
 export const thirdLesson = defineLesson({
   id: 'tere-a1-03', number: 3, bookId, autoStudyCatalogIds: lessonThreeVocabulary.map(({ catalogId }) => catalogId),
+  restoreProgress: restoreLessonThree,
   deferredSources: [
+    { page: 26, exercise: '2', medium: 'ungraded-writing' },
     { page: 25, medium: 'audio', resource: 12 }, { page: 27, exercise: '3', medium: 'audio', resource: 13 },
     { page: 27, exercise: '4.2', medium: 'audio', resource: 67 }, { page: 28, medium: 'video', resource: 7 },
     { page: 29, exercise: '7', medium: 'audio', resource: 14 }, { page: 29, medium: 'video', resource: 8 },
@@ -93,19 +112,8 @@ export const thirdLesson = defineLesson({
         lines.map((text, index) => ({ speaker: index % 2 ? b : a, text, language: text === 'Извините!' ? 'ru' : 'et' }))) },
       { kind: 'note', text: 'В учебнике также указан «Зеркальный перевод» («Peegelpildis»), тема 3, стр. 231.' },
     ] },
-    { partId: 'ex02-complete-dialogues', page: '26', title: 'Дополните диалоги', kind: 'theory', templateType: 'theory', panels: [
-      { kind: 'heading', title: 'Дополните диалоги', subtitle: 'Практика без оценки' },
-      { kind: 'reading-dialogues', dialogues: openDialogues.map((lines) =>
-        lines.map((text, index) => ({ speaker: index % 2 ? 'B' : 'A', text, language: 'et' }))) },
-      theory({ kind: 'table', title: 'SPIKKER — ШПАРГАЛКА', estonianColumns: [0, 1], rows: [
-        ['RÄÄGIN', 'eesti KEELT / eesti KEELES'],
-        ['OSKAN / ÕPETAN / ÕPIN', 'eesti KEELT'],
-        ['LOEN / KIRJUTAN', 'eesti KEELES'],
-        ['SAAN ARU', 'eesti KEELEST'],
-      ] }),
-    ] },
     vocabularyPart('dialogue-vocabulary', 26),
-    { partId: 'ex04-1-language-translations', page: '27', title: 'Переведите', kind: 'practice', templateType: 'free_text_translation', exercises: languageTranslations },
+    { partId: 'ex04-1-language-translations', page: '27', title: 'Переведите', kind: 'practice', templateType: 'word_order', exercises: languageTranslations },
     vocabularyPart('question-vocabulary', 27),
     { partId: 'kes-mis-theory', page: '28', title: 'Кто? Что?', kind: 'theory', templateType: 'theory', panels: [
       { kind: 'heading', title: 'KES? MIS?', subtitle: 'Кто? Что?' }, cases,
@@ -117,7 +125,7 @@ export const thirdLesson = defineLesson({
     { partId: 'kas-theory', page: '29', title: 'Вопросительное слово KAS?', kind: 'theory', templateType: 'theory', panels: [
       { kind: 'heading', title: 'KÜSISÕNA KAS?', subtitle: 'Вопросительное слово KAS?' }, kasTheory,
     ] },
-    { partId: 'ex08-1-kas-translations', page: '29', title: 'Переведите', kind: 'practice', templateType: 'free_text_translation', exercises: kasTranslations },
+    { partId: 'ex08-1-kas-translations', page: '29', title: 'Переведите', kind: 'practice', templateType: 'word_order', exercises: kasTranslations },
   ],
 })
 

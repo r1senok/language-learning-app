@@ -4,7 +4,7 @@ import { Icon } from '../Icon'
 import { TheoryCard } from './TheoryCard'
 
 export function LessonReferenceSheet({ references, onPlayPhrase }: {
-  references: ReferenceContent[]; onPlayPhrase: (text: string) => void
+  references: ReferenceContent[]; onPlayPhrase: (text: string, language?: 'et' | 'ru') => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()

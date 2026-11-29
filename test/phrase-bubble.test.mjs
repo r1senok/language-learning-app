@@ -51,3 +51,14 @@ test('plain prompts use the same bubble and omit pronunciation and translation',
   assert.match(html, /<span class="question-prompt__text">Переведите<\/span>/)
   assert.doesNotMatch(html, /<button|<p lang="ru"/)
 })
+
+
+test('the eight reading dialogues keep the original turns in chat bubbles with pronunciation', () => {
+  const panel = publishedLessons.find(({ number }) => number === 3).parts[2].panels[1]
+  const html = renderToStaticMarkup(createElement(TheoryCard, { panel, onPlayPhrase() {} }))
+  assert.equal([...html.matchAll(/Диалог [1-8]<\/h3>/g)].length, 8)
+  assert.equal([...html.matchAll(/class="reader-phrase__audio"/g)].length, panel.dialogues.flat().length)
+  assert.match(html, /<li data-side="left"><p class="reader-dialogue__speaker">Tiina<\/p>/)
+  assert.match(html, /<li data-side="right"><p class="reader-dialogue__speaker">Liisa<\/p>/)
+  assert.doesNotMatch(html, /<input/)
+})

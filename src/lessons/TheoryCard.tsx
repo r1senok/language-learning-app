@@ -1,3 +1,4 @@
+import { DialogueReader } from './DialogueReader'
 import type { ReactNode } from 'react'
 import { PhraseBubble } from './PhraseBubble'
 import type { BilingualExample, DialogueLine, TheoryPanel, TheoryText } from './readerContent'
@@ -51,7 +52,7 @@ export function ContentGroup({ children, tone, padding = 'default', edgeToEdge }
     data-edge-to-edge={edgeToEdge || undefined}>{children}</div>
 }
 
-export function TheoryCard({ panel, onPlayPhrase }: { panel: TheoryPanel; onPlayPhrase?: (text: string) => void }) {
+export function TheoryCard({ panel, onPlayPhrase }: { panel: TheoryPanel; onPlayPhrase?: (text: string, language?: 'et' | 'ru') => void }) {
   if (panel.kind === 'content-group') return <ContentGroup tone={panel.tone} padding={panel.padding} edgeToEdge={panel.edgeToEdge}>
     {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayPhrase={onPlayPhrase} />)}
   </ContentGroup>
@@ -70,19 +71,7 @@ export function TheoryCard({ panel, onPlayPhrase }: { panel: TheoryPanel; onPlay
   if (panel.kind === 'example-group') return <ul className="reader-example-group">
     {panel.items.map((item, index) => <li key={index}><Example item={item} /></li>)}
   </ul>
-  if (panel.kind === 'reading-dialogues') return <ol className="reader-dialogue-group reader-dialogue-group--reading">
-    {panel.dialogues.map((lines, index) => <li key={index}>
-      <ul className="reader-dialogue">
-        {lines.map(({ speaker, text, language }, line) => <li key={line} lang={language}>
-          {text === null || text.startsWith('…') ? <label>
-            <strong>{speaker}: </strong>{text && <span>{text}</span>}
-            <input aria-label={`Диалог ${index + 1}, реплика ${line + 1}`} className="reader-translation-input"
-              lang="et" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} />
-          </label> : <p><strong>{speaker}: </strong>{text}</p>}
-        </li>)}
-      </ul>
-    </li>)}
-  </ol>
+  if (panel.kind === 'reading-dialogues') return <DialogueReader dialogues={panel.dialogues} onPlayPhrase={onPlayPhrase} />
   if (panel.kind === 'dialogue-group') return <DialogueGroup dialogues={panel.dialogues} onPlayAudio={onPlayPhrase} />
   return <div className="reader-phrases">
     {panel.items.map(({ et, ru }) => <PhraseBubble key={et} variant="study" text={et} language="et" translation={ru} onPlayAudio={onPlayPhrase} />)}

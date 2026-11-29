@@ -6,7 +6,8 @@ import { learningPath } from '../src/lessons/learningPath.ts'
 import { recordMatchingPair } from '../src/lessons/matchingProgress.ts'
 import { checkRetry, continueRetry, practiceFinished, reviewQuestions } from '../src/lessons/reviewQueue.ts'
 import { lessonTwoVocabulary, reviewCheckpoint, secondLesson } from '../src/lessons/tereLessonTwo.ts'
-import { infinitivePairs, sentenceOrder } from '../src/lessons/tereLessonTwoPractice.ts'
+import { infinitivePairs } from '../src/lessons/tereLessonTwoPractice.ts'
+import { sentenceOrder } from '../src/lessons/wordBank.ts'
 
 test('the published sequence omits exercise 2 and every practice item has unique provenance and a valid answer', () => {
   assert.equal(secondLesson.parts.length, 23)

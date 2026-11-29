@@ -10,6 +10,12 @@ import type { Exercise, Scores } from './engine.ts'
 
 export type BilingualExample = { before: string; accent: string; after: string; ru: string }
 
+export type DialogueTurn = {
+  speaker: string
+  text: string
+  language: 'et' | 'ru'
+}
+
 export type DialogueLine = BilingualExample & { side: 'left' | 'right' }
 
 export type TheoryText = string | { text: string; emphasis?: 'form' | 'strong'; lang?: string }[]
@@ -23,7 +29,7 @@ export type TheoryPanel =
   | { kind: 'table'; title?: string; headers?: string[]; rows: TheoryText[][]; accent?: number; estonianColumns?: number[]; roomy?: boolean; scrollable?: boolean }
   | { kind: 'example'; item: BilingualExample }
   | { kind: 'example-group'; items: BilingualExample[]; tableHeaders?: [string, string] }
-  | { kind: 'reading-dialogues'; dialogues: { speaker: string; text: string | null; language: 'ru' | 'et' }[][] }
+  | { kind: 'reading-dialogues'; dialogues: DialogueTurn[][] }
   | { kind: 'dialogue-group'; dialogues: DialogueLine[][] }
 function practice(...ids: string[]) {
   return ids.map((id) => exercises.find((exercise) => exercise.id === id)!)
