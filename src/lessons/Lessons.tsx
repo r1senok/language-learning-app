@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
-import { LearningPath } from './LearningPath'
+import { LearningPath, PathScenery } from './LearningPath'
 import { lessons } from './course'
 import { courseProgress, moveLessonStage } from './engine'
 import { publishedLessons, stageQuestionProgress } from './readerContent'
@@ -20,7 +20,6 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
   const activeLesson = publishedLessons.find(({ id }) => id === activeLessonId)
   const [completedMenu, setCompletedMenu] = useState(false)
   const paywall = useRef<HTMLDialogElement>(null)
-  const lessonList = useRef<HTMLDivElement>(null)
   const checkpoints = publishedLessons.filter((lesson) => lesson.checkpointTitle)
   const activeProgress = activeLesson && progress[activeLesson.id]
   useEffect(() => {
@@ -105,16 +104,10 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
   return <section className="learning-path-screen" aria-labelledby="lessons-heading">
     <h1 className="sr-only" id="lessons-heading">Главная</h1>
     {warnings}
-    <button type="button" className="tactile-button tactile-button--primary tactile-button--wide learning-path__continue"
-      onClick={() => {
-        if (recommendation) open(recommendation.checkpointId ?? recommendation.number, Boolean(recommendation.activeAt))
-        else {
-          lessonList.current?.focus({ preventScroll: true })
-          lessonList.current?.scrollIntoView({ block: 'nearest' })
-        }
-      }}>{recommendation ? 'Продолжить обучение' : 'Выбрать урок'}</button>
-    <div ref={lessonList} tabIndex={-1} aria-label="Карта уроков">
-      <LearningPath lessons={pathLessons} onOpen={open} />
+    <div className="learning-path-map">
+      <PathScenery />
+      <LearningPath lessons={pathLessons} recommended={recommendation?.checkpointId ?? recommendation?.number}
+        onOpen={(key) => open(key, Boolean(recommendation?.activeAt && key === (recommendation.checkpointId ?? recommendation.number)))} />
     </div>
     <dialog ref={paywall} className="reader-exit" aria-labelledby="premium-title">
       <h2 id="premium-title">Урок доступен с Premium</h2>
