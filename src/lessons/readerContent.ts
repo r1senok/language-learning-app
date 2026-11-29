@@ -10,7 +10,7 @@ import type { Exercise, Scores } from './engine.ts'
 
 export type BilingualExample = { before: string; accent: string; after: string; ru: string }
 
-export type DialogueLine = BilingualExample & { side: 'left' | 'right'; audioSrc?: string }
+export type DialogueLine = BilingualExample & { side: 'left' | 'right' }
 
 export type TheoryText = string | { text: string; emphasis?: 'form' | 'strong'; lang?: string }[]
 
@@ -19,7 +19,7 @@ export type TheoryPanel =
   | { kind: 'heading'; label?: string; title: string; subtitle?: string }
   | { kind: 'paragraph'; text: TheoryText; language?: 'ru' | 'et' }
   | { kind: 'note'; text: TheoryText }
-  | { kind: 'phrases'; silent?: boolean; items: { et: string; ru: string; icon?: string }[] }
+  | { kind: 'phrases'; items: { et: string; ru: string; icon?: string }[] }
   | { kind: 'table'; title?: string; headers?: string[]; rows: TheoryText[][]; accent?: number; estonianColumns?: number[]; roomy?: boolean; scrollable?: boolean }
   | { kind: 'example'; item: BilingualExample }
   | { kind: 'example-group'; items: BilingualExample[]; tableHeaders?: [string, string] }

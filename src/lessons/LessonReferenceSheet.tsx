@@ -3,7 +3,9 @@ import type { ReferenceContent } from './readerContent'
 import { Icon } from '../Icon'
 import { TheoryCard } from './TheoryCard'
 
-export function LessonReferenceSheet({ references }: { references: ReferenceContent[] }) {
+export function LessonReferenceSheet({ references, onPlayPhrase }: {
+  references: ReferenceContent[]; onPlayPhrase: (text: string) => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   return <>
@@ -19,7 +21,7 @@ export function LessonReferenceSheet({ references }: { references: ReferenceCont
       <div className="reader-reference-sheet__content">
         {references.map(({ id, title, panels }) => <div className="reader-reference-sheet__block" key={id}>
           <h3>{title}</h3>
-          {panels.map((panel, index) => <TheoryCard key={index} panel={panel} />)}
+          {panels.map((panel, index) => <TheoryCard key={index} panel={panel} onPlayPhrase={onPlayPhrase} />)}
         </div>)}
       </div>
     </dialog>

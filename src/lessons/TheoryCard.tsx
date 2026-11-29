@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AudioPhrase } from './AudioPhrase'
+import { PhraseBubble } from './PhraseBubble'
 import type { BilingualExample, DialogueLine, TheoryPanel, TheoryText } from './readerContent'
 
 function Example({ item: { before, accent, after, ru } }: { item: BilingualExample }) {
@@ -32,13 +32,13 @@ function TheoryTable(panel: Omit<Extract<TheoryPanel, { kind: 'table' }>, 'kind'
 }
 
 function DialogueGroup({ dialogues, onPlayAudio }: {
-  dialogues: DialogueLine[][]; onPlayAudio?: (src: string) => void
+  dialogues: DialogueLine[][]; onPlayAudio?: (text: string) => void
 }) {
   return <div className="reader-dialogue-group">
     {dialogues.map((dialogue, index) => <ol key={index} className="reader-dialogue">
-      {dialogue.map(({ before, accent, after, ru, side, audioSrc }, line) => <li key={line} data-side={side}>
-        <AudioPhrase et={before + accent + after} ru={ru} side={side}
-          onPlayAudio={audioSrc && onPlayAudio ? () => onPlayAudio(audioSrc) : undefined} />
+      {dialogue.map(({ before, accent, after, ru, side }, line) => <li key={line} data-side={side}>
+        <PhraseBubble variant="study" text={before + accent + after} language="et" translation={ru} side={side}
+          onPlayAudio={onPlayAudio} />
       </li>)}
     </ol>)}
   </div>
@@ -51,9 +51,9 @@ export function ContentGroup({ children, tone, padding = 'default', edgeToEdge }
     data-edge-to-edge={edgeToEdge || undefined}>{children}</div>
 }
 
-export function TheoryCard({ panel, onPlayDialogueAudio, onPlayPhrase }: { panel: TheoryPanel; onPlayDialogueAudio?: (src: string) => void; onPlayPhrase?: (text: string) => void }) {
+export function TheoryCard({ panel, onPlayPhrase }: { panel: TheoryPanel; onPlayPhrase?: (text: string) => void }) {
   if (panel.kind === 'content-group') return <ContentGroup tone={panel.tone} padding={panel.padding} edgeToEdge={panel.edgeToEdge}>
-    {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayDialogueAudio={onPlayDialogueAudio} onPlayPhrase={onPlayPhrase} />)}
+    {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayPhrase={onPlayPhrase} />)}
   </ContentGroup>
   if (panel.kind === 'paragraph') return <p className="reader-theory-paragraph" lang={panel.language}><InlineTheory text={panel.text} /></p>
   if (panel.kind === 'note') return <aside className="reader-theory-paragraph"><InlineTheory text={panel.text} /></aside>
@@ -83,8 +83,8 @@ export function TheoryCard({ panel, onPlayDialogueAudio, onPlayPhrase }: { panel
       </ul>
     </li>)}
   </ol>
-  if (panel.kind === 'dialogue-group') return <DialogueGroup dialogues={panel.dialogues} onPlayAudio={onPlayDialogueAudio} />
+  if (panel.kind === 'dialogue-group') return <DialogueGroup dialogues={panel.dialogues} onPlayAudio={onPlayPhrase} />
   return <div className="reader-phrases">
-    {panel.items.map(({ et, ru }) => <AudioPhrase key={et} et={et} ru={ru} onPlayAudio={onPlayPhrase} silent={panel.silent} />)}
+    {panel.items.map(({ et, ru }) => <PhraseBubble key={et} variant="study" text={et} language="et" translation={ru} onPlayAudio={onPlayPhrase} />)}
   </div>
 }

@@ -70,8 +70,9 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const theoryPresentation = !result && part.kind === 'theory' ? part.presentation : undefined
   const keyPhrasesStep = !result && part.templateType === 'phrases'
   const references = active && !result ? referencesForExercise(lesson.references ?? [], active.id) : []
+  const playPhrase = (text: string) => pronounce(text, 'et')
   const reference = references.length > 0
-    ? <LessonReferenceSheet key={active?.id} references={references} />
+    ? <LessonReferenceSheet key={active?.id} references={references} onPlayPhrase={playPhrase} />
     : undefined
   const matchedPairs = matching ? foundMatchingPairs(matching, progress) : []
   const stageProgress = result || matching ? undefined : stageQuestionProgress(partQuestions, partScores, active?.id)
@@ -178,7 +179,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               <p className="lesson-accent-heading">{keyPhrasesStep ? exerciseLabels.phrasesIntro : theoryPresentation?.introLabel}</p>
               <h2>{keyPhrasesStep ? exerciseLabels.phrasesTitle : part.title}</h2>
             </div>}
-            {part.panels.map((panel, panelIndex) => <TheoryCard key={panelIndex} panel={panel} onPlayPhrase={(text) => pronounce(text, 'et')} />)}
+            {part.panels.map((panel, panelIndex) => <TheoryCard key={panelIndex} panel={panel} onPlayPhrase={playPhrase} />)}
           </> : matching ? <MatchingCard key={matching.id} actionTarget={actionTarget} matched={matchedPairs}
             pairs={matching.pairs} shuffleKey={`${progress.attemptSeed ?? ''}:${matching.id}`} prompt={matching.instruction ?? exerciseLabels.matchingPairs}
             leftLabel={matching.columnLabels?.left ?? 'Левая колонка'} rightLabel={matching.columnLabels?.right ?? 'Правая колонка'}

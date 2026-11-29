@@ -83,7 +83,7 @@ export const thirdLesson = defineLesson({
   ],
   parts: [
     { partId: 'language-phrases', page: '25', title, kind: 'theory', templateType: 'phrases', panels: [
-      { kind: 'phrases', silent: true, items: phrases.map(([et, ru]) => ({ et, ru })) },
+      { kind: 'phrases', items: phrases.map(([et, ru]) => ({ et, ru })) },
       { kind: 'note', text: 'По-эстонски говорится: Вы умеете по-русски? Да, я умею по-русски.' },
     ] },
     vocabularyPart('language-vocabulary', 25),

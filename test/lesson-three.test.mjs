@@ -20,7 +20,6 @@ test('Lesson 3 retains 52 assessment items and 39 unique source vocabulary cards
   assert.equal(thirdLesson.parts[2].panels[1].dialogues.length, 8)
   assert.equal(thirdLesson.parts[3].panels[1].dialogues.length, 4)
   const intro = thirdLesson.parts[0].panels[0]
-  assert.equal(intro.silent, true)
   assert.ok(intro.items.slice(0, 5).every(({ et }) => et.endsWith('keelt / keeles?')))
   assert.deepEqual(thirdLesson.deferredSources.flatMap(({ exercise }) => exercise ?? []), ['3', '4.2', '7', '8.2', '9', '10'])
 })
