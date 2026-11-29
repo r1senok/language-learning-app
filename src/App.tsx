@@ -347,7 +347,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       </main>
       : <main className="phone-frame">
       {!lessonReader && <header className="topbar">
-        <button className="brand" onClick={() => selectTab('library')} aria-label="На главную"><span>takku</span></button>
+        <button className="brand" onClick={() => selectTab('library')} aria-label="На главную"><img src="/takku-logo.svg" width={84} height={26} alt="" /></button>
       </header>}
 
       <div className="content">

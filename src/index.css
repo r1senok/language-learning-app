@@ -99,7 +99,7 @@
   top: 0;
 }
 
-.brand { display: flex; align-items: center; gap: 9px; color: var(--color-primary); font-size: 32px; font-weight: 1000; letter-spacing: -2px; }
+.brand { display: flex; align-items: center; min-height: 44px; }
 
 .content { padding-bottom: 104px; min-height: calc(100vh - 128px); }
 .content--study { padding-bottom: 0; }
