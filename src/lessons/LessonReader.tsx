@@ -1,3 +1,5 @@
+import { soundFeedback } from '../domain/soundFeedback'
+import type { SoundEvent } from '../domain/soundFeedback'
 import { useStudyPronunciation } from '../useStudyPronunciation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -91,14 +93,26 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     save(moveLessonStage(current(), stepId, replay))
   }
 
+  function commitFeedback(previous: LessonProgress, next: LessonProgress, outcome?: Exclude<SoundEvent, 'lessonComplete'>) {
+    if (next !== previous) save(next)
+    if (previous.stepId !== '@result' && next.stepId === '@result') soundFeedback.play('lessonComplete')
+    else if (outcome) soundFeedback.play(outcome)
+  }
+
+  function commitAnswer(previous: LessonProgress, next: LessonProgress, score?: number) {
+    if (next === previous || score === undefined) return
+    commitFeedback(previous, next, score === 1 ? 'correct' : 'incorrect')
+  }
+
   function saveWordVisit(previous: LessonProgress, nextProgress: LessonProgress, item: WordIntro) {
     if (previous === nextProgress) return
     const stageFinished = hasScore(nextProgress.attempt, item.id) &&
       partQuestions.every(({ id }) => hasScore(nextProgress.attempt, id))
-    save(stageFinished ? enterNextPart(nextProgress) : nextProgress)
+    commitFeedback(previous, stageFinished ? enterNextPart(nextProgress) : nextProgress)
   }
 
   function enterNextPart(previous: LessonProgress) {
+    if (previous.stepId !== part.partId) return previous
     const destination = nextPartId(parts, part.partId, lesson.repeatErrors ? masteredScores(previous) : previous.attempt)
     const next = moveLessonStage({ ...previous, choiceDraft: undefined }, destination)
     return destination === '@result' ? completeLesson(next, exercises, cloud, part.partId) : next
@@ -106,7 +120,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
 
   function advancePart() {
     setAnswered(undefined)
-    save(enterNextPart(current()))
+    const previous = current()
+    commitFeedback(previous, enterNextPart(previous))
   }
 
   function close() {
@@ -170,7 +185,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
             onMatch={(left, right) => {
               const previous = current()
               const nextProgress = recordMatchingPair(matching, previous, left, right, exercises, cloud, lesson.repeatErrors)
-              if (nextProgress !== previous) save(nextProgress)
+              commitFeedback(previous, nextProgress, left === right ? 'correct' : 'incorrect')
             }}
             onContinue={() => {
               const previous = current()
@@ -197,15 +212,16 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               const inputs = bookChoice.kind === 'word_order' ? selectedOrder : [draft.optionId]
               if (inputs.length && (bookChoice.kind === 'free_text_translation' || inputs.every((id) => choiceOptions.some((option) => option.id === id))) &&
                   (bookChoice.kind !== 'word_order' || wordOrderReady(bookChoice, inputs.length))) {
-                save(retrying ? checkRetry(previous, bookChoice, inputs) :
-                  markAnswer(previous, bookChoice, inputs, exercises, cloud, lesson.repeatErrors))
+                const next = retrying ? checkRetry(previous, bookChoice, inputs) :
+                  markAnswer(previous, bookChoice, inputs, exercises, cloud, lesson.repeatErrors)
+                commitAnswer(previous, next, retrying ? next.choiceDraft?.reviewScore : next.attempt[bookChoice.id])
               }
             }} onContinue={() => {
               const previous = current()
-              if (!hasScore(previous.attempt, bookChoice.id)) return
+              if (previous.choiceDraft?.exerciseId !== bookChoice.id || !hasScore(previous.attempt, bookChoice.id)) return
               const next = retrying ? continueRetry(previous, part.partId, retryQueue) : { ...previous, choiceDraft: undefined }
               if (next === previous) return
-              save(practiceFinished(partQuestions, next, lesson.repeatErrors) ? enterNextPart(next) : next)
+              commitFeedback(previous, practiceFinished(partQuestions, next, lesson.repeatErrors) ? enterNextPart(next) : next)
             }} /> : newWord ? <NewWordCard key={newWord.id} actionTarget={actionTarget} word={newWord.word}
             forms={introForms} revealed={progress.wordDecisions?.[newWord.id] === 'learn'}
             onKnow={() => {
@@ -226,7 +242,9 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
             <p role="status">Этот тип задания пока не поддерживается.</p>
           : active?.kind === 'matching_pairs' ? <ExerciseCard key={active.id} actionTarget={actionTarget} exercise={active} attemptSeed={progress.attemptSeed ?? ''} onAnswer={(answer) => {
             setAnswered(active)
-            save(markAnswer(current(), active, answer, exercises, cloud))
+            const previous = current()
+            const next = markAnswer(previous, active, answer, exercises, cloud)
+            commitAnswer(previous, next, next.attempt[active.id])
           }} onContinue={() => setAnswered(undefined)} /> : <p>Упражнения этого шага завершены.</p>}
         </div>
         {!active && !matching && <ReaderAction target={actionTarget}>

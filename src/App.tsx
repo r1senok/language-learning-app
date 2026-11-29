@@ -1,3 +1,4 @@
+import { SoundSettings } from './SoundSettings'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { QuestionPrompt } from './lessons/QuestionPrompt'
@@ -379,6 +380,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
               <p>Прогресс изменился на другом устройстве или слово недоступно. Можно сохранить состояние из облака и повторить действие в текущей очереди.</p>
               <button className="profile-secondary" onClick={() => void sync?.discardConflict()}>Использовать состояние из облака</button>
             </span></div>}
+          {authReady && <SoundSettings />}
           {signOutError && <p role="alert">{signOutError}</p>}
           {returnError && !session && <p role="alert">{returnError}</p>}
         </section>}
