@@ -105,7 +105,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     <h1 className="sr-only" id="lessons-heading">Главная</h1>
     {warnings}
     <div className="learning-path-map">
-      <PathScenery />
+      <PathScenery lessonCount={pathLessons.length} />
       <LearningPath lessons={pathLessons} recommended={recommendation?.checkpointId ?? recommendation?.number}
         onOpen={open} />
     </div>

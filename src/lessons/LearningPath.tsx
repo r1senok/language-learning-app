@@ -14,31 +14,30 @@ const symbols = {
 }
 const lessonSymbols = ['flag', 'heart', 'voice', 'chat', 'clock', 'star'] as const
 
-function PathScenery() {
-  return <svg className="learning-path__scenery" viewBox="0 0 390 640" preserveAspectRatio="none" aria-hidden="true">
+function PathScenery({ lessonCount }: { lessonCount: number }) {
+  const height = (lessonCount + 1) * 72
+  return <svg className="learning-path__scenery" viewBox={`0 0 390 ${height}`} preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="learning-path-sky" x2="0" y2="1">
-        <stop stopColor="#eeeeee" stopOpacity="0" />
-        <stop offset=".28" stopColor="#eeeeee" />
-        <stop offset=".72" stopColor="#f1f1f1" />
-        <stop offset="1" stopColor="#f1f1f1" stopOpacity="0" />
-      </linearGradient>
       <path id="learning-path-cloud" d="M3 20a3 3 0 0 1-1-6c.6-5 5-7 9-6a7 7 0 0 1 13-2c4-3 10-1 11 4 6-1 9 3 9 7 0 2-1 3-3 3Z" />
+      <pattern id="learning-path-landscape" width="390" height="640" patternUnits="userSpaceOnUse">
+        <path d="M195-42V0c0 71 133 47 139 130 8 105-257 69-264 170-7 86 244 70 251 158 6 93-126 86-126 182v42"
+          fill="none" stroke="#f0f0f0" strokeWidth="76" />
+        <g fill="#e7e7e7">
+          <use href="#learning-path-cloud" x="96" y="60" />
+          <use href="#learning-path-cloud" transform="translate(282 37) scale(1.15)" />
+          <use href="#learning-path-cloud" x="34" y="134" />
+          <use href="#learning-path-cloud" x="322" y="115" />
+          <use href="#learning-path-cloud" transform="translate(82 210) scale(.76)" />
+          <use href="#learning-path-cloud" x="298" y="271" />
+          <use href="#learning-path-cloud" x="39" y="376" />
+          <use href="#learning-path-cloud" x="82" y="465" />
+          <use href="#learning-path-cloud" x="316" y="505" />
+          <use href="#learning-path-cloud" x="232" y="562" />
+          <path d="M265 287c-8 14 14 15 25 18 15 4 41 12 46-2 4-13-60-30-71-16Z" fill="#e0e0e0" />
+        </g>
+      </pattern>
     </defs>
-    <path d="M209 70C235 165 135 169 103 181 20 211 54 272 153 278c87 5 198-23 185 22-15 54-119 40-126 98-6 56 145 12 92 89-35 50-150 7-225 68-25 20 6 50 30 73" fill="none" stroke="url(#learning-path-sky)" strokeWidth="76" />
-    <g fill="#e7e7e7">
-      <use href="#learning-path-cloud" x="96" y="60" />
-      <use href="#learning-path-cloud" transform="translate(282 37) scale(1.15)" />
-      <use href="#learning-path-cloud" x="34" y="134" />
-      <use href="#learning-path-cloud" x="322" y="115" />
-      <use href="#learning-path-cloud" transform="translate(82 210) scale(.76)" />
-      <use href="#learning-path-cloud" x="298" y="271" />
-      <use href="#learning-path-cloud" x="39" y="376" />
-      <use href="#learning-path-cloud" x="82" y="465" />
-      <use href="#learning-path-cloud" x="316" y="505" />
-      <use href="#learning-path-cloud" x="232" y="562" />
-      <path d="M265 287c-8 14 14 15 25 18 15 4 41 12 46-2 4-13-60-30-71-16Z" fill="#e0e0e0" />
-    </g>
+    <rect width="390" height={height} fill="url(#learning-path-landscape)" />
   </svg>
 }
 

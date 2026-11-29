@@ -1086,10 +1086,10 @@
 .learning-path-map { --path-row: clamp(54px, 17vw, 73px); position: relative; isolation: isolate; }
 .learning-path__scenery {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0;
   width: 100%;
-  height: calc(64px + 8 * var(--path-row));
-  opacity: .76;
+  height: 100%;
+  opacity: .684;
   pointer-events: none;
 }
 .learning-path {
