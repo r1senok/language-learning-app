@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { completeLesson, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
+import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
 import type { Exercise, LessonProgress, WordIntro } from './engine'
 import { adjacentPart, firstIncompletePart, nextPartId, partExercises } from './lessonModel'
 import type { LessonDefinition } from './lessonModel'
@@ -20,10 +20,11 @@ import { LessonReferenceSheet } from './LessonReferenceSheet'
 import type { Word } from '../types'
 import { studyGrammarRows } from '../domain/grammar'
 
-export function LessonReader({ lesson, progress, current, save, onClose, studyWord, catalogWords, cloud, warnings }: {
+export function LessonReader({ lesson, progress, current, save, onClose, studyWord, catalogWords, cloud, warnings, completedMenu, onReplay, onResume }: {
   lesson: LessonDefinition; progress: LessonProgress; current: () => LessonProgress; save: (progress: LessonProgress) => void
-  onClose: () => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]; cloud: boolean; warnings: ReactNode
+  onClose: () => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]; cloud: boolean; warnings: ReactNode; completedMenu: boolean; onReplay: () => void; onResume: () => void
 }) {
+  const [showBest, setShowBest] = useState(false)
   const [answered, setAnswered] = useState<Exercise>()
   const reader = useRef<HTMLDivElement>(null)
   const [actionTarget, setActionTarget] = useState<HTMLDivElement | null>(null)
@@ -31,7 +32,10 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const heading = useRef<HTMLHeadingElement>(null)
   const { parts } = lesson
   const exercises = parts.flatMap((part) => partExercises(part, progress.attempt))
-  const result = progress.stepId === '@result'
+  const result = completedMenu || progress.stepId === '@result'
+  const best = courseProgress(progress).bestResult ?? 0
+  const finishedAttempt = progress.activeAttempt && progress.history?.[progress.activeAttempt.id]
+  const resumable = progress.stepId && progress.stepId !== '@result' && !finishedAttempt
   const partScores = lesson.repeatErrors ? masteredScores(progress) : progress.attempt
   const part = parts.find((item) => item.partId === progress.stepId) ?? firstIncompletePart(parts, partScores) ?? parts[parts.length - 1]
   const partQuestions = partExercises(part, progress.attempt)
@@ -91,7 +95,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   function enterNextPart(previous: LessonProgress) {
     const destination = nextPartId(parts, part.partId, lesson.repeatErrors ? masteredScores(previous) : previous.attempt)
     const next = moveLessonStage({ ...previous, choiceDraft: undefined }, destination)
-    return destination === '@result' ? completeLesson(next, exercises, cloud) : next
+    return destination === '@result' ? completeLesson(next, exercises, cloud, part.partId) : next
   }
 
   function advancePart() {
@@ -100,27 +104,44 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   }
 
   function close() {
-    if (result) save({ ...current(), stepId: undefined })
+    if (result && !completedMenu) save({ ...current(), stepId: undefined })
     onClose()
   }
 
   const headerTitle = result ? 'Результат' : `${lesson.checkpointTitle ?? `Урок ${lesson.number}`}, часть ${part.order}`
-  const previousStage = adjacentPart(parts, result ? '@result' : part.partId, -1)
+  const previousStage = completedMenu || finishedAttempt ? undefined : adjacentPart(parts, result ? '@result' : part.partId, -1)
   const confirmExit = () => exitDialog.current?.showModal()
   return <section className={`lesson-reader${keyPhrasesStep ? ' lesson-reader--key-phrases' : newWord ? ' lesson-reader--word-intro' : multipleChoiceStep || fillBlankStep || wordOrderStep ? ' lesson-reader--choice' : theoryPresentation?.tone === 'theory' ? ' lesson-reader--theory-footer' : matching ? ' lesson-reader--matching' : ''}`} aria-labelledby="reader-heading"
-    onKeyDown={(event) => { if (event.key === 'Escape') confirmExit() }}>
+    onKeyDown={(event) => { if (event.key === 'Escape') { if (completedMenu) onClose(); else confirmExit() } }}>
     <ReaderHeader headingRef={heading} title={headerTitle}
       onBack={previousStage ? () => navigate(previousStage.partId) : undefined}
-      onClose={confirmExit} progress={stageProgress} />
+      onClose={completedMenu ? onClose : confirmExit} progress={stageProgress} />
     <LessonExitDialog dialogRef={exitDialog} onExit={close} />
     <div className="reader-scroll" ref={reader}>
       <div className="reader-content">
       {warnings}
       {result ? <div className="reader-panel">
-        <LessonResult summary={lessonResult(exercises, progress)} />
+        {completedMenu ? showBest ? <LessonResult bestOnly best={best}
+          detail={bestAttempt(progress)?.summary} /> : <div className="reader-result">
+          <h2>{lesson.checkpointTitle ?? `Урок ${lesson.number} завершён`}</h2>
+          <p>Лучший результат: {best}%</p>
+        </div> : <LessonResult summary={lessonResult(exercises, progress)}
+          improvement={finishedAttempt?.previousBest === undefined ? undefined :
+            finishedAttempt.summary.percent - finishedAttempt.previousBest} />}
         <ReaderAction target={actionTarget}>
-          <button className="tactile-button tactile-button--primary" onClick={close}>Завершить</button>
-          <button className="lesson-option reader-result__replay" onClick={() => navigate(parts[0].partId, true)}>Пройти ещё раз</button>
+          {completedMenu ? <>
+            {resumable && <button className="tactile-button tactile-button--primary" onClick={() => { setShowBest(false); onResume() }}>
+              Продолжить повторение
+            </button>}
+            <button className={resumable ? 'lesson-option reader-result__replay' : 'tactile-button tactile-button--primary'}
+              onClick={() => { setShowBest(false); onReplay() }}>
+              {lesson.checkpointTitle ? 'Повторить закрепление' : 'Повторить урок'}
+            </button>
+            {!showBest && <button className="lesson-option reader-result__replay" onClick={() => setShowBest(true)}>Посмотреть результат</button>}
+          </> : <>
+            <button className="tactile-button tactile-button--primary" onClick={close}>Завершить</button>
+            <button className="lesson-option reader-result__replay" onClick={() => navigate(parts[0].partId, true)}>Пройти ещё раз</button>
+          </>}
         </ReaderAction>
       </div> : <>
         <div className="reader-panel">

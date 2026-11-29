@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { completion, emptyProgress, markAnswer, moveLessonStage } from '../src/lessons/engine.ts'
+import { completeLesson, completion, emptyProgress, markAnswer, moveLessonStage } from '../src/lessons/engine.ts'
 import { firstLesson } from '../src/lessons/readerContent.ts'
 import { adjacentPart, defineLesson, lessonStorageKey, mergeLessonCloudResults, nextPartId,
   openLesson, partExercises, readLessonProgress } from '../src/lessons/lessonModel.ts'
@@ -88,6 +88,7 @@ test('interactive matching persists generic pair identifiers and scores only the
   assert.deepEqual(foundMatchingPairs(exercise, progress), ['green'])
   assert.deepEqual(progress.attempt, {})
   const completed = recordMatchingPair(exercise, progress, 'red', 'red', [exercise], true)
-  assert.deepEqual(completed.pending, { [exercise.id]: 1, [completion]: 100 })
+  assert.deepEqual(completed.pending, { [exercise.id]: 1 })
+  assert.deepEqual(completeLesson(completed, [exercise], true).pending, { [exercise.id]: 1, [completion]: 100 })
   assert.equal(recordMatchingPair(exercise, completed, 'red', 'red', [exercise], true), completed)
 })

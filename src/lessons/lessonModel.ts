@@ -1,4 +1,4 @@
-import { completion, hasScore, loadLesson, moveLessonStage, resumeFromCloud } from './engine.ts'
+import { completion, hasScore, identifyAttempt, mergeScores, loadLesson, moveLessonStage, resumeFromCloud } from './engine.ts'
 import { masteredScores } from './reviewQueue.ts'
 import type { Exercise, LessonProgress, Scores } from './engine.ts'
 import type { ReferenceContent, TheoryPanel } from './readerContent.ts'
@@ -62,12 +62,14 @@ export function nextPartId(parts: readonly LessonPart[], partId: string, attempt
 }
 
 export function openLesson(lesson: LessonDefinition, progress: LessonProgress) {
-  if (progress.stepId === '@result' || lesson.parts.some(({ partId }) => partId === progress.stepId)) return progress
+  if (progress.stepId === '@result') return progress
+  if (lesson.parts.some(({ partId }) => partId === progress.stepId)) return identifyAttempt(progress)
+  if (hasScore(progress.best, completion)) return progress
   const draftPart = lesson.parts.find((part) =>
     partExercises(part, progress.attempt).some(({ id }) => id === progress.choiceDraft?.exerciseId))
-  if (draftPart) return { ...progress, stepId: draftPart.partId }
+  if (draftPart) return identifyAttempt({ ...progress, stepId: draftPart.partId })
   const incomplete = Object.keys(progress.attempt).length ? firstIncompletePart(lesson.parts, lesson.repeatErrors ? masteredScores(progress) : progress.attempt) : lesson.parts[0]
-  return incomplete ? moveLessonStage(progress, incomplete.partId) : moveLessonStage(progress, lesson.parts[0].partId, true)
+  return identifyAttempt(moveLessonStage(progress, (incomplete ?? lesson.parts[0]).partId))
 }
 
 export function lessonExerciseIds(lesson: LessonDefinition) {
@@ -94,4 +96,19 @@ export function mergeLessonCloudResults(lesson: LessonDefinition, progress: Less
     .map(({ exercise_id, score }) => [exercise_id, score]))
   const merged = resumeFromCloud(progress, remote)
   return lesson.restoreProgress?.(merged) ?? merged
+}
+
+export function mergeCompletedAttempts(lesson: LessonDefinition, progress: LessonProgress,
+  incoming: readonly { attempt_id: string; snapshot: unknown }[]) {
+  if (!incoming.length) return progress
+  const parsed = loadLesson('', lessonExerciseIds(lesson), {
+    getItem: () => JSON.stringify({ history: Object.fromEntries(incoming.map(({ attempt_id, snapshot }) => [attempt_id, snapshot])) }),
+  })
+  const history = { ...parsed.history, ...progress.history }
+  const records = Object.values(history)
+  if (!records.length) return progress
+  const firstCompletedAt = [progress.firstCompletedAt, ...records.filter((record) => record.firstCompletion).map((record) => record.completedAt)]
+    .filter((value): value is string => Boolean(value)).sort()[0]
+  const best = mergeScores(progress.best, { [completion]: Math.max(...records.map(({ summary }) => summary.percent)) })
+  return { ...progress, history, firstCompletedAt, best }
 }

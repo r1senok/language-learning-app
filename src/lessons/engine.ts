@@ -48,7 +48,12 @@ export type Scores = Record<string, number>
 export const hasScore = (scores: Scores, id: string) => Object.prototype.hasOwnProperty.call(scores, id)
 export type WordDecision = 'known' | 'learn'
 type ChoiceDraft = { exerciseId: string; optionId: string; order?: string[]; reviewScore?: number; retry?: boolean; matchingMiss?: boolean }
-export type LessonProgress = { best: Scores; attempt: Scores; pending: Scores; partsVersion?: 1; attemptSeed?: string; stepId?: string; choiceDraft?: ChoiceDraft; stageDrafts?: Record<string, ChoiceDraft>; wordDecisions?: Record<string, WordDecision>; reviewQueues?: Record<string, string[]>; mastered?: Scores }
+type AttemptIdentity = { id: string; startedAt: string; previousBest?: number }
+export type CompletedAttempt = AttemptIdentity & {
+  completedAt: string; firstCompletion?: boolean; summary: { correct: number; total: number; percent: number }
+  scores: Scores; answers: Record<string, string[]>; partId?: string
+}
+export type LessonProgress = { best: Scores; attempt: Scores; pending: Scores; partsVersion?: 1; attemptSeed?: string; stepId?: string; choiceDraft?: ChoiceDraft; stageDrafts?: Record<string, ChoiceDraft>; wordDecisions?: Record<string, WordDecision>; reviewQueues?: Record<string, string[]>; mastered?: Scores; activeAttempt?: AttemptIdentity; firstAnswers?: Record<string, string[]>; history?: Record<string, CompletedAttempt>; firstCompletedAt?: string }
 export const emptyProgress = (): LessonProgress => ({ best: {}, attempt: {}, pending: {} })
 
 export function nextExercise(exercises: Exercise[], answers: Scores) {
@@ -57,7 +62,9 @@ export function nextExercise(exercises: Exercise[], answers: Scores) {
 
 export function markAnswer(progress: LessonProgress, exercise: Exercise, answer: string[], exercises: Exercise[], cloud: boolean, deferCompletion = false) {
   if (exercise.kind === 'word_intro') return progress
-  return recordCompletion(progress, exercise, Number(answerIsCorrect(exercise, answer)), exercises, cloud, deferCompletion)
+  if (hasScore(progress.attempt, exercise.id)) return progress
+  const next = progress.activeAttempt ? { ...progress, firstAnswers: { ...progress.firstAnswers, [exercise.id]: answer } } : progress
+  return recordCompletion(next, exercise, Number(answerIsCorrect(exercise, answer)), exercises, cloud, deferCompletion)
 }
 
 // Keep the existing completion marker for saved checkpoints. Word introductions are excluded from lesson accuracy.
@@ -77,7 +84,7 @@ function recordCompletion(progress: LessonProgress, exercise: Exercise, score: n
   if (hasScore(progress.attempt, exercise.id)) return progress
   const attempt = { ...progress.attempt, [exercise.id]: score }
   const entries: Scores = { [exercise.id]: score }
-  if (!deferCompletion && !nextExercise(exercises, attempt)) {
+  if (!progress.activeAttempt && !deferCompletion && !nextExercise(exercises, attempt)) {
     entries[completion] = lessonResult(exercises, { ...progress, attempt }).percent
   }
   const best = mergeScores(progress.best, entries)
@@ -85,12 +92,34 @@ function recordCompletion(progress: LessonProgress, exercise: Exercise, score: n
   return { ...progress, best, attempt, pending }
 }
 
-export function completeLesson(progress: LessonProgress, exercises: Exercise[], cloud: boolean) {
-  const score = lessonResult(exercises, progress).percent
-  if (hasScore(progress.best, completion) && progress.best[completion] >= score) return progress
-  const entries = { [completion]: score }
-  return { ...progress, best: mergeScores(progress.best, entries),
+export function completeLesson(progress: LessonProgress, exercises: Exercise[], cloud: boolean, partId?: string) {
+  const { correct, total, percent } = lessonResult(exercises, progress)
+  const active = progress.activeAttempt
+  if (active && progress.history?.[active.id]) return progress
+  const entries = { [completion]: percent }
+  const completedAt = new Date().toISOString()
+  const history = active ? { ...progress.history, [active.id]: {
+    ...active, previousBest: progress.best[completion], completedAt, firstCompletion: !hasScore(progress.best, completion), scores: progress.attempt, answers: progress.firstAnswers ?? {},
+    partId, summary: { correct, total, percent },
+  } } : progress.history
+  return { ...progress, best: mergeScores(progress.best, entries), history,
+    firstCompletedAt: progress.firstCompletedAt ?? (hasScore(progress.best, completion) ? undefined : completedAt),
     pending: cloud ? mergeScores(progress.pending, entries) : progress.pending }
+}
+
+export function identifyAttempt(progress: LessonProgress): LessonProgress {
+  if (progress.activeAttempt) return progress
+  return { ...progress, activeAttempt: { id: crypto.randomUUID(), startedAt: new Date().toISOString(),
+    previousBest: progress.best[completion] } }
+}
+
+export function courseProgress(progress: LessonProgress) {
+  return { completed: hasScore(progress.best, completion), bestResult: progress.best[completion],
+    firstCompletedAt: progress.firstCompletedAt, completedAttempts: Object.keys(progress.history ?? {}).length }
+}
+
+export function bestAttempt(progress: LessonProgress) {
+  return Object.values(progress.history ?? {}).find(({ summary }) => summary.percent === progress.best[completion])
 }
 
 export function mergeScores(existing: Scores, incoming: Scores): Scores {
@@ -104,14 +133,14 @@ export function mergeScores(existing: Scores, incoming: Scores): Scores {
 export function resumeFromCloud(progress: LessonProgress, remote: Scores) {
   // Explicit local replays stay independent of answers from earlier runs on another device.
   const best = mergeScores(progress.best, remote)
-  const attempt = hasScore(progress.best, completion) || Object.keys(progress.attempt).length > 0
+  const attempt = progress.activeAttempt || progress.stepId || progress.choiceDraft || hasScore(progress.best, completion) || Object.keys(progress.attempt).length > 0
     ? progress.attempt
     : mergeScores(progress.attempt, Object.fromEntries(Object.entries(remote).filter(([id]) => id !== completion)))
   return { ...progress, best, attempt }
 }
 
 export function moveLessonStage(progress: LessonProgress, stepId: string, replay = false): LessonProgress {
-  if (replay) return { ...progress, stepId, attempt: {}, attemptSeed: undefined, choiceDraft: undefined, stageDrafts: undefined, wordDecisions: undefined, reviewQueues: undefined, mastered: undefined }
+  if (replay) return identifyAttempt({ ...progress, activeAttempt: undefined, firstAnswers: undefined, stepId, attempt: {}, attemptSeed: undefined, choiceDraft: undefined, stageDrafts: undefined, wordDecisions: undefined, reviewQueues: undefined, mastered: undefined })
   const stageDrafts = { ...progress.stageDrafts }
   if (progress.stepId && progress.choiceDraft) stageDrafts[progress.stepId] = progress.choiceDraft
   const choiceDraft = Object.prototype.hasOwnProperty.call(stageDrafts, stepId) ? stageDrafts[stepId] : undefined
@@ -126,7 +155,7 @@ export function lessonResult(exercises: Exercise[], progress: LessonProgress) {
     percent: ids.length ? Math.round(100 * correct / ids.length) : 0, best: progress.best[completion] ?? 0 }
 }
 
-export function loadLesson(key: string, ids: string[], storage: Pick<Storage, 'getItem'>) {
+export function loadLesson(key: string, ids: string[], storage: Pick<Storage, 'getItem'>): LessonProgress {
   try {
     const parsed = JSON.parse(storage.getItem(key) ?? '{}')
     const read = (value: unknown, allowCompletion: boolean): Scores => Object.fromEntries(
@@ -151,11 +180,35 @@ export function loadLesson(key: string, ids: string[], storage: Pick<Storage, 'g
     }))
     const wordDecisions = Object.fromEntries(Object.entries(parsed.wordDecisions ?? {}).filter(([id, value]) =>
       ids.includes(id) && (value === 'known' || value === 'learn'))) as Record<string, WordDecision>
+    const readIdentity = (value: unknown): AttemptIdentity | undefined => {
+      const item = value as Partial<AttemptIdentity> | undefined
+      if (!item || typeof item.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.id) ||
+          typeof item.startedAt !== 'string' || !Number.isFinite(Date.parse(item.startedAt))) return
+      return { id: item.id, startedAt: item.startedAt,
+        ...(typeof item.previousBest === 'number' && item.previousBest >= 0 && item.previousBest <= 100 && { previousBest: item.previousBest }) }
+    }
+    const readAnswers = (value: unknown): Record<string, string[]> => Object.fromEntries(
+      Object.entries(value ?? {}).filter(([id, answer]) => ids.includes(id) && Array.isArray(answer) && answer.every((item) => typeof item === 'string')))
+    const history = Object.fromEntries(Object.entries(parsed.history ?? {}).flatMap(([id, value]) => {
+      const identity = readIdentity(value)
+      const item = value as Partial<CompletedAttempt> | null
+      const summary = item?.summary
+      if (!identity || identity.id !== id || typeof item?.completedAt !== 'string' || !Number.isFinite(Date.parse(item.completedAt)) ||
+          !summary || ![summary.correct, summary.total, summary.percent].every(Number.isInteger) ||
+          summary.correct < 0 || summary.total < summary.correct || summary.percent < 0 || summary.percent > 100) return []
+      return [[id, { ...identity, completedAt: item.completedAt, firstCompletion: item.firstCompletion === true, summary, scores: read(item.scores, false),
+        answers: readAnswers(item.answers), partId: typeof item.partId === 'string' ? item.partId : undefined }]]
+    }))
+    const activeAttempt = readIdentity(parsed.activeAttempt)
     return { best: read(parsed.best, true), attempt: read(parsed.attempt, false), pending: read(parsed.pending, true),
       ...(parsed.partsVersion === 1 && { partsVersion: 1 as const }),
       ...(typeof parsed.attemptSeed === 'string' && { attemptSeed: parsed.attemptSeed }),
       ...(typeof parsed.stepId === 'string' && { stepId: parsed.stepId }),
       ...(choiceDraft && { choiceDraft }),
+      ...(activeAttempt && { activeAttempt }),
+      ...(parsed.firstAnswers && { firstAnswers: readAnswers(parsed.firstAnswers) }),
+      ...(Object.keys(history).length && { history }),
+      ...(typeof parsed.firstCompletedAt === 'string' && Number.isFinite(Date.parse(parsed.firstCompletedAt)) && { firstCompletedAt: parsed.firstCompletedAt }),
       ...(parsed.mastered && { mastered: read(parsed.mastered, false) }),
       ...(parsed.reviewQueues && { reviewQueues: Object.fromEntries(Object.entries(parsed.reviewQueues).flatMap(([part, queue]) =>
         /^[a-z0-9-]+$/.test(part) && Array.isArray(queue) ? [[part, [...new Set(queue.filter((id) => ids.includes(id)))]]] : [])) }),

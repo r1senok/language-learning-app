@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { lessonStorageKey, mergeLessonCloudResults, readLessonProgress } from './lessonModel'
+import { lessonStorageKey, mergeCompletedAttempts, mergeLessonCloudResults, readLessonProgress } from './lessonModel'
 import type { LessonDefinition } from './lessonModel'
 import type { LessonProgress } from './engine'
 
@@ -56,6 +56,33 @@ export function useLessonProgress(lessons: readonly LessonDefinition[], client?:
         const current = latest.current[lesson.id]
         const merged = mergeLessonCloudResults(lesson, current, data ?? [])
         if (JSON.stringify(merged) !== JSON.stringify(current)) persist(lesson.id, merged)
+
+        const historyRows: { attempt_id: string; snapshot: unknown }[] = []
+        for (let offset = 0; ; offset += 500) {
+          const { data: page, error: historyError } = await client.from('lesson_attempts')
+            .select('attempt_id,snapshot').eq('user_id', userId).eq('lesson_id', lesson.id)
+            .order('attempt_id').range(offset, offset + 499)
+          if (disposed) return
+          // The existing completion sync remains usable before the additive migration.
+          if (historyError?.code === 'PGRST205' || historyError?.code === '42P01') break
+          if (historyError) throw historyError
+          historyRows.push(...page)
+          if (page.length === 500) continue
+          const remoteIds = new Set(historyRows.map(({ attempt_id }) => attempt_id))
+          const missing = Object.values(latest.current[lesson.id].history ?? {})
+            .filter(({ id }) => !remoteIds.has(id))
+          if (missing.length) {
+            const { error: writeError } = await client.from('lesson_attempts').upsert(missing.map((snapshot) => ({
+              user_id: userId, lesson_id: lesson.id, attempt_id: snapshot.id, snapshot,
+            })), { onConflict: 'user_id,lesson_id,attempt_id', ignoreDuplicates: true })
+            if (writeError) throw writeError
+            if (disposed) return
+          }
+          const local = latest.current[lesson.id]
+          const combined = mergeCompletedAttempts(lesson, local, historyRows)
+          if (JSON.stringify(combined) !== JSON.stringify(local)) persist(lesson.id, combined)
+          break
+        }
         setSyncErrors((errors) => errors[lesson.id] ? { ...errors, [lesson.id]: false } : errors)
       } catch {
         if (!disposed) setSyncErrors((errors) => errors[lesson.id] ? errors : { ...errors, [lesson.id]: true })

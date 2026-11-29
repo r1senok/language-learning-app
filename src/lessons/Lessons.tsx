@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
 import { LearningPath } from './LearningPath'
 import { lessons } from './course'
-import { completion, hasScore } from './engine'
+import { courseProgress, moveLessonStage } from './engine'
 import { publishedLessons, stageQuestionProgress } from './readerContent'
 import { masteredScores } from './reviewQueue'
 import { learningPath } from './learningPath'
@@ -18,6 +18,7 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
   const { progress, save, syncErrors, storageErrors, current } = useLessonProgress(publishedLessons, client, userId)
   const [activeLessonId, setActiveLessonId] = useState<string>()
   const activeLesson = publishedLessons.find(({ id }) => id === activeLessonId)
+  const [completedMenu, setCompletedMenu] = useState(false)
   const checkpoint = publishedLessons.find((lesson) => lesson.checkpointTitle)
 
   function pathNode(number: number, title: string, lesson?: LessonDefinition) {
@@ -26,7 +27,7 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
     const questionProgress = saved && stageQuestionProgress(questions, lesson?.repeatErrors ? masteredScores(saved) : saved.attempt)
     const percentage = questionProgress ? Math.floor(questionProgress.completed / questionProgress.total * 100) : 0
     return { number, title, available: Boolean(lesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
-      subtitle: lesson?.checkpointSubtitle, completed: Boolean(saved && hasScore(saved.best, completion)), progress: percentage,
+      subtitle: lesson?.checkpointSubtitle, completed: Boolean(saved && courseProgress(saved).completed), progress: percentage,
       started: Boolean(saved && (saved.stepId || Object.keys(saved.attempt).length)) }
   }
 
@@ -45,9 +46,8 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
     const lesson = publishedLessons.find((item) => item.checkpointTitle ? item.id === key : item.number === key)
     if (!lesson) return
     const saved = current(lesson.id)
-    save(lesson, lesson.repeatErrors && node.completed && !saved.stepId
-      ? { ...saved, stepId: '@result' }
-      : openLesson(lesson, saved))
+    setCompletedMenu(node.completed)
+    if (!node.completed) save(lesson, openLesson(lesson, saved))
     setActiveLessonId(lesson.id)
     onReaderChange(true)
   }
@@ -64,6 +64,15 @@ export function Lessons({ client, userId, onReaderChange, studyWord, catalogWord
     {syncError && !storageError && <p role="status" className="lesson-feedback">Облако пока недоступно. Урок сохраняется на этом устройстве.</p>}
   </>
   if (activeLesson) return <LessonReader key={activeLesson.id} lesson={activeLesson} progress={progress[activeLesson.id]}
+    completedMenu={completedMenu}
+    onResume={() => {
+      save(activeLesson, openLesson(activeLesson, current(activeLesson.id)))
+      setCompletedMenu(false)
+    }}
+    onReplay={() => {
+      save(activeLesson, moveLessonStage(current(activeLesson.id), activeLesson.parts[0].partId, true))
+      setCompletedMenu(false)
+    }}
     current={() => current(activeLesson.id)} save={(next) => save(activeLesson, next)}
     onClose={close} studyWord={studyWord} catalogWords={catalogWords} cloud={Boolean(userId)} warnings={warnings} />
 
