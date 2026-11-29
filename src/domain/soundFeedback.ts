@@ -8,10 +8,11 @@ const notes: Record<SoundEvent, readonly (readonly [frequency: number, offset: n
 
 export const soundEffectsKey = 'takku-sound-effects'
 
-export function createSoundFeedback({ createContext, visible, storage }: {
+export function createSoundFeedback({ createContext, visible, storage, onError }: {
   createContext: () => AudioContext | undefined
   visible: () => boolean
   storage: Pick<Storage, 'getItem' | 'setItem'>
+  onError?: (event: SoundEvent, error: unknown) => void
 }) {
   let enabled = true
   try { enabled = storage.getItem(soundEffectsKey) !== 'off' } catch { /* use the default */ }
@@ -41,10 +42,11 @@ export function createSoundFeedback({ createContext, visible, storage }: {
     try {
       if (!context || context.state === 'closed') context = createContext()
       const audio = context
-      if (!audio) return
+      if (!audio) throw new Error('Web Audio API is unavailable')
 
       const start = () => {
-        if (ticket !== generation || !enabled || !visible() || audio.state !== 'running') return
+        if (ticket !== generation || !enabled || !visible()) return
+        if (audio.state !== 'running') throw new Error(`AudioContext is ${audio.state}`)
         const at = audio.currentTime
         for (const [frequency, offset, duration] of notes[event]) {
           const oscillator = audio.createOscillator()
@@ -53,7 +55,8 @@ export function createSoundFeedback({ createContext, visible, storage }: {
           oscillator.type = 'sine'
           oscillator.frequency.value = frequency
           gain.gain.setValueAtTime(.001, begin)
-          gain.gain.exponentialRampToValueAtTime(.12, begin + .025)
+          gain.gain.linearRampToValueAtTime(.24, begin + .02)
+          gain.gain.linearRampToValueAtTime(.16, begin + duration * .55)
           gain.gain.exponentialRampToValueAtTime(.001, begin + duration)
           oscillator.connect(gain)
           gain.connect(audio.destination)
@@ -70,13 +73,15 @@ export function createSoundFeedback({ createContext, visible, storage }: {
 
       // Invoke resume directly from the submit gesture, including on iOS.
       if (audio.state === 'running') start()
-      else void audio.resume().then(start).catch(stopIfCurrent)
-    } catch {
-      stopIfCurrent()
+      else void audio.resume().then(start).catch(reportFailure)
+    } catch (error) {
+      reportFailure(error)
     }
 
-    function stopIfCurrent() {
-      if (ticket === generation) stop()
+    function reportFailure(error: unknown) {
+      if (ticket !== generation) return
+      stop()
+      onError?.(event, error)
     }
   }
 
@@ -88,6 +93,7 @@ export const soundFeedback = createSoundFeedback({
     const Audio = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     return Audio ? new Audio() : undefined
   },
+  onError: (event, error) => console.warn(`[Takku] Sound effect failed: ${event}`, error),
   visible: () => typeof document !== 'undefined' && document.visibilityState === 'visible',
   storage: {
     getItem: (key) => window.localStorage.getItem(key),

@@ -4,6 +4,7 @@ import { createSoundFeedback, soundEffectsKey } from '../src/domain/soundFeedbac
 
 function fixture(preference = null) {
   const events = []
+  const errors = []
   const storage = new Map([[soundEffectsKey, preference]])
   let visible = true
   let contexts = 0
@@ -19,17 +20,18 @@ function fixture(preference = null) {
       }
     },
     createGain: () => ({
-      gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} },
       connect() {},
     }),
   }
   const makeService = () => createSoundFeedback({
     createContext: () => { contexts++; return context },
+    onError: (event, error) => errors.push([event, error]),
     visible: () => visible,
     storage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
   })
   return {
-    service: makeService(), makeService, context, events,
+    service: makeService(), makeService, context, events, errors,
     contexts: () => contexts,
     hide: () => { visible = false },
   }
@@ -101,14 +103,36 @@ test('hiding the page or disabling sounds suppresses a pending cue', async () =>
 })
 
 test('a rejected browser resumption is silent and a later gesture can play', async () => {
-  const { service, context, events } = fixture()
+  const { service, context, events, errors } = fixture()
   context.state = 'suspended'
-  context.resume = () => Promise.reject(new Error('Browser blocked audio'))
+  const blocked = new Error('Browser blocked audio')
+  context.resume = () => Promise.reject(blocked)
   service.play('incorrect')
   await Promise.resolve()
   await Promise.resolve()
   assert.deepEqual(events, [])
+  assert.deepEqual(errors, [['incorrect', blocked]])
   context.state = 'running'
   service.play('correct')
   assert.equal(events.filter(([type]) => type === 'start').length, 2)
+})
+
+
+test('local storage failure leaves the default enabled and toggling still works in memory', () => {
+  let initialized = 0
+  const service = createSoundFeedback({
+    createContext: () => { initialized++; return undefined },
+    visible: () => true,
+    storage: {
+      getItem() { throw new Error('Storage blocked') },
+      setItem() { throw new Error('Storage blocked') },
+    },
+  })
+  assert.equal(service.isEnabled(), true)
+  service.setEnabled(false)
+  service.play('correct')
+  assert.equal(initialized, 0)
+  service.setEnabled(true)
+  service.play('correct')
+  assert.equal(initialized, 1)
 })
