@@ -18,15 +18,15 @@ function PathScenery() {
   return <svg className="learning-path__scenery" viewBox="0 0 390 640" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="learning-path-sky" x2="0" y2="1">
-        <stop stopColor="#eaf5fd" stopOpacity="0" />
-        <stop offset=".28" stopColor="#eaf5fd" />
-        <stop offset=".72" stopColor="#edf6fc" />
-        <stop offset="1" stopColor="#edf6fc" stopOpacity="0" />
+        <stop stopColor="#eeeeee" stopOpacity="0" />
+        <stop offset=".28" stopColor="#eeeeee" />
+        <stop offset=".72" stopColor="#f1f1f1" />
+        <stop offset="1" stopColor="#f1f1f1" stopOpacity="0" />
       </linearGradient>
       <path id="learning-path-cloud" d="M3 20a3 3 0 0 1-1-6c.6-5 5-7 9-6a7 7 0 0 1 13-2c4-3 10-1 11 4 6-1 9 3 9 7 0 2-1 3-3 3Z" />
     </defs>
     <path d="M209 70C235 165 135 169 103 181 20 211 54 272 153 278c87 5 198-23 185 22-15 54-119 40-126 98-6 56 145 12 92 89-35 50-150 7-225 68-25 20 6 50 30 73" fill="none" stroke="url(#learning-path-sky)" strokeWidth="76" />
-    <g fill="#e7f3fc">
+    <g fill="#e7e7e7">
       <use href="#learning-path-cloud" x="96" y="60" />
       <use href="#learning-path-cloud" transform="translate(282 37) scale(1.15)" />
       <use href="#learning-path-cloud" x="34" y="134" />
@@ -37,7 +37,7 @@ function PathScenery() {
       <use href="#learning-path-cloud" x="82" y="465" />
       <use href="#learning-path-cloud" x="316" y="505" />
       <use href="#learning-path-cloud" x="232" y="562" />
-      <path d="M265 287c-8 14 14 15 25 18 15 4 41 12 46-2 4-13-60-30-71-16Z" fill="#ddecfa" />
+      <path d="M265 287c-8 14 14 15 25 18 15 4 41 12 46-2 4-13-60-30-71-16Z" fill="#e0e0e0" />
     </g>
   </svg>
 }
