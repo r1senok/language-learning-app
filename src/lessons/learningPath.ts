@@ -1,8 +1,9 @@
-export type LessonAccess = 'available' | 'premium_locked' | 'unpublished'
+export type LessonAccess = 'available' | 'premium_locked' | 'prerequisite_locked' | 'unpublished'
 export type PathLesson = {
   number: number
   title: string
   checkpointId?: string
+  requiredCheckpoint?: boolean
   subtitle?: string
   access: LessonAccess
   completed: boolean
@@ -11,8 +12,9 @@ export type PathLesson = {
   activeAt?: string
 }
 
-export function lessonAccess(published: boolean, premiumRequired: boolean, hasPremium: boolean): LessonAccess {
+export function lessonAccess(published: boolean, premiumRequired: boolean, hasPremium: boolean, prerequisiteMet = true): LessonAccess {
   if (!published) return 'unpublished'
+  if (!prerequisiteMet) return 'prerequisite_locked'
   return premiumRequired && !hasPremium ? 'premium_locked' : 'available'
 }
 
@@ -30,5 +32,5 @@ export function nextLearningNode(lessons: readonly PathLesson[]) {
 
   const lastCompleted = lessons.reduce((last, lesson, index) => lesson.completed && !lesson.checkpointId ? index : last, -1)
   return lessons.slice(lastCompleted + 1).find((lesson) =>
-    lesson.access === 'available' && !lesson.completed && !lesson.checkpointId)
+    lesson.access === 'available' && !lesson.completed && (!lesson.checkpointId || lesson.requiredCheckpoint))
 }

@@ -15,7 +15,7 @@ export type MultipleChoice = Question & {
 }
 export type FillBlank = Question & { kind: 'fill_blank'; options: Option[]; correct: string; sentence?: { before: string; after: string }; context?: string }
 export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; context?: string; silent?: boolean; book?: BookQuestion }
-export type FreeTextTranslation = Question & { kind: 'free_text_translation'; acceptedAnswers: string[]; context?: string }
+export type FreeTextTranslation = Question & { kind: 'free_text_translation'; acceptedAnswers: string[]; context?: string; gap?: boolean }
 export type Exercise = FreeTextTranslation | WordIntro | MultipleChoice | FillBlank | WordOrderExercise | (Question & (
   | { kind: 'matching_pairs'; matchingMode?: 'submit'; instruction?: string; columnLabels?: { left: string; right: string }; book?: BookQuestion; pairs: { id: string; left: string; right: string }[] }
 ))
@@ -63,7 +63,7 @@ export type CompletedAttempt = AttemptIdentity & {
   completedAt: string; firstCompletion?: boolean; summary: { correct: number; total: number; percent: number }
   scores: Scores; answers: Record<string, string[]>; partId?: string
 }
-export type LessonProgress = { best: Scores; attempt: Scores; pending: Scores; partsVersion?: 1; attemptSeed?: string; stepId?: string; choiceDraft?: ChoiceDraft; stageDrafts?: Record<string, ChoiceDraft>; wordDecisions?: Record<string, WordDecision>; reviewQueues?: Record<string, string[]>; mastered?: Scores; activeAttempt?: AttemptIdentity; firstAnswers?: Record<string, string[]>; history?: Record<string, CompletedAttempt>; firstCompletedAt?: string }
+export type LessonProgress = { best: Scores; attempt: Scores; pending: Scores; partsVersion?: 1; attemptSeed?: string; stepId?: string; choiceDraft?: ChoiceDraft; stageDrafts?: Record<string, ChoiceDraft>; wordDecisions?: Record<string, WordDecision>; reviewQueues?: Record<string, string[]>; mastered?: Scores; activeAttempt?: AttemptIdentity; firstAnswers?: Record<string, string[]>; history?: Record<string, CompletedAttempt>; firstCompletedAt?: string; studiedCatalogIds?: string[] }
 export const emptyProgress = (): LessonProgress => ({ best: {}, attempt: {}, pending: {} })
 
 export function nextExercise(exercises: Exercise[], answers: Scores) {
@@ -220,6 +220,9 @@ export function loadLesson(key: string, ids: string[], storage: Pick<Storage, 'g
       ...(typeof parsed.attemptSeed === 'string' && { attemptSeed: parsed.attemptSeed }),
       ...(typeof parsed.stepId === 'string' && { stepId: parsed.stepId }),
       ...(choiceDraft && { choiceDraft }),
+      ...(Array.isArray(parsed.studiedCatalogIds) && { studiedCatalogIds: parsed.studiedCatalogIds.filter(
+        (id: unknown): id is string => typeof id === 'string',
+      ) }),
       ...(activeAttempt && { activeAttempt }),
       ...(parsed.firstAnswers && { firstAnswers: readAnswers(parsed.firstAnswers) }),
       ...(Object.keys(history).length && { history }),

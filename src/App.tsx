@@ -192,11 +192,16 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
     })) : [])
   }
 
+  function studyLessonWords(catalogIds: readonly string[]) {
+    const requested = new Set(catalogIds)
+    const matches = currentProgress().words.filter(({ catalogId, personalId }) =>
+      catalogId && !personalId && requested.has(catalogId))
+    addToStudy(matches.map(({ id }) => id))
+    return matches.flatMap(({ catalogId }) => catalogId ? [catalogId] : [])
+  }
+
   function studyLessonWord(catalogId: string) {
-    const word = currentProgress().words.find((entry) => entry.catalogId === catalogId && !entry.personalId)
-    if (!word) return false
-    addToStudy([word.id])
-    return true
+    return studyLessonWords([catalogId]).length > 0
   }
 
   function classifyTrainingWord(known: boolean) {
@@ -345,7 +350,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       </header>}
 
       <div className="content">
-        {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} hasPremium={session?.user.app_metadata?.premium === true} onReaderChange={setLessonReader} studyWord={studyLessonWord} catalogWords={words} />}
+        {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} hasPremium={session?.user.app_metadata?.premium === true} onReaderChange={setLessonReader} studyWord={studyLessonWord} studyWords={studyLessonWords} catalogWords={words} />}
 
         {primaryTab === 'vocabulary' && <TrainingHome total={catalog.words?.length} active={queue.length} learned={learnedWords.length}
           loading={catalog.status === 'loading' || Boolean(session && !cloud?.progress)}

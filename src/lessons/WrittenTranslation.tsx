@@ -39,9 +39,9 @@ export function WrittenTranslation({ exercise, selected, score, actionTarget, on
     event.preventDefault()
     if (ready && score === undefined) check()
   }}>
-    <h2 className="lesson-accent-heading">{exerciseLabels.freeText}</h2>
+    <h2 className="lesson-accent-heading">{exercise.gap ? exerciseLabels.fillBlank : exerciseLabels.freeText}</h2>
     {exercise.context && <p>{exercise.context}</p>}
-    <QuestionPrompt text={exercise.prompt} language="ru" plain />
+    <QuestionPrompt text={exercise.prompt} language={exercise.gap ? "et" : "ru"} plain />
     <label className="reader-instruction" htmlFor={inputId}>На эстонском</label>
     <input ref={field} className="reader-translation-input" id={inputId} lang="et" type="text"
       value={selected ?? ''} onChange={(event) => onSelect(event.target.value)}

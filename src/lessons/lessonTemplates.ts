@@ -5,7 +5,7 @@ export const exerciseLabels = {
   phrasesIntro: 'Начнём!', phrasesTitle: 'Знакомство с фразами',
   wordIntro: 'Вы знаете это слово?', multipleChoice: 'Выберите ответ', translationChoice: 'Выберите перевод',
   matchingPairs: 'Соедините', fillBlank: 'Заполните пропуск', wordOrder: 'Переведите предложение',
-  freeText: 'Напишите перевод',
+  freeText: 'Напишите перевод', questionChoice: 'Выберите вопрос',
 } as const
 
 export function exerciseTemplate(exercise: { kind: string; book?: { mode?: string } }) {

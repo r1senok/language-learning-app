@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
 import { LearningPath } from './LearningPath'
@@ -12,8 +12,8 @@ import { openLesson, partExercises } from './lessonModel'
 import { LessonReader } from './LessonReader'
 import { useLessonProgress } from './useLessonProgress'
 
-export function Lessons({ client, userId, hasPremium = false, onReaderChange, studyWord, catalogWords }: {
-  client?: SupabaseClient | null; userId?: string; hasPremium?: boolean; onReaderChange: (active: boolean) => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]
+export function Lessons({ client, userId, hasPremium = false, onReaderChange, studyWord, studyWords, catalogWords }: {
+  client?: SupabaseClient | null; userId?: string; hasPremium?: boolean; onReaderChange: (active: boolean) => void; studyWord: (catalogId: string) => boolean; studyWords: (catalogIds: readonly string[]) => string[]; catalogWords: Word[]
 }) {
   const { progress, save, syncErrors, storageErrors, current } = useLessonProgress(publishedLessons, client, userId)
   const [activeLessonId, setActiveLessonId] = useState<string>()
@@ -21,7 +21,18 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
   const [completedMenu, setCompletedMenu] = useState(false)
   const paywall = useRef<HTMLDialogElement>(null)
   const lessonList = useRef<HTMLDivElement>(null)
-  const checkpoint = publishedLessons.find((lesson) => lesson.checkpointTitle)
+  const checkpoints = publishedLessons.filter((lesson) => lesson.checkpointTitle)
+  const activeProgress = activeLesson && progress[activeLesson.id]
+  useEffect(() => {
+    if (!activeLesson?.autoStudyCatalogIds?.length || !activeProgress) return
+    const remaining = activeLesson.autoStudyCatalogIds.filter((id) => !activeProgress.studiedCatalogIds?.includes(id))
+    if (!remaining.length) return
+    const added = studyWords(remaining)
+    if (added.length) {
+      const latest = current(activeLesson.id)
+      save(activeLesson, { ...latest, studiedCatalogIds: [...new Set([...latest.studiedCatalogIds ?? [], ...added])] })
+    }
+  }, [activeLesson, activeProgress, catalogWords, current, save, studyWords])
 
   function pathNode(number: number, title: string, lesson?: LessonDefinition) {
     const saved = lesson && progress[lesson.id]
@@ -32,7 +43,11 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const active = saved?.activeAttempt
     const hasActive = saved?.stepId !== '@result' && Boolean(saved?.stepId || (!completed && Object.keys(saved?.attempt ?? {}).length)) &&
       !(active && saved?.history?.[active.id])
-    return { number, title, access: lessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
+    const prerequisite = lesson?.requiresCompletion ?? (!lesson?.checkpointTitle
+      ? checkpoints.find((checkpoint) => checkpoint.requiredBeforeLesson === number)?.id : undefined)
+    const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
+    return { number, title, access: lessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
+      requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
       subtitle: lesson?.checkpointSubtitle, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }
   }
@@ -41,16 +56,15 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const number = index + 1
     const lesson = publishedLessons.find((item) => !item.checkpointTitle && item.number === number)
     const node = pathNode(number, entry?.[1] ?? `Урок ${number}`, lesson)
-    return checkpoint?.number === number && checkpoint.checkpointTitle
-      ? [node, pathNode(number, checkpoint.checkpointTitle, checkpoint)]
-      : [node]
+    return [node, ...checkpoints.filter((checkpoint) => checkpoint.number === number)
+      .map((checkpoint) => pathNode(number, checkpoint.checkpointTitle ?? '', checkpoint))]
   })
 
   const recommendation = nextLearningNode(pathLessons)
 
   function open(key: number | string, resume = false) {
     const node = pathLessons.find(({ number, checkpointId }) => (checkpointId ?? number) === key)
-    if (!node || node.access === 'unpublished') return
+    if (!node || node.access === 'unpublished' || node.access === 'prerequisite_locked') return
     if (node.access === 'premium_locked') {
       paywall.current?.showModal()
       return

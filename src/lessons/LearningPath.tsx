@@ -9,7 +9,7 @@ export function LearningPath({ lessons, onOpen }: { lessons: readonly PathLesson
     {path.map(({ number, title, status, access, progress, checkpointId, subtitle }, index) => {
       const current = status === 'in_progress'
       const completed = status === 'completed'
-      const locked = access === 'premium_locked'
+      const locked = access === 'premium_locked' || access === 'prerequisite_locked'
       const next = path[index + 1]
       const key = checkpointId ?? number
       const label = checkpointId ? title : `Урок ${number}. ${title}`
@@ -27,8 +27,8 @@ export function LearningPath({ lessons, onOpen }: { lessons: readonly PathLesson
             {locked && <span className="learning-path__lock"><Icon name="lock" /></span>}
           </span>
         </div>
-        {access === 'unpublished' ? <span className="learning-path__label">
-          {title}<span className="sr-only">. Недоступен.</span>
+        {(access === 'unpublished' || access === 'prerequisite_locked') ? <span className="learning-path__label">
+          {title}<span className="sr-only">. {access === 'prerequisite_locked' ? 'Сначала завершите предыдущий обязательный этап.' : 'Недоступен.'}</span>
         </span> : current && access === 'available' ? <button type="button" className="learning-path__active" onClick={() => onOpen(key)}
           aria-label={`${label}. Пройдено ${progress}%. Продолжить`}>
           <span>{title}{subtitle && <small className="learning-path__subtitle">{subtitle}</small>}</span>

@@ -1,3 +1,4 @@
+import { thirdLesson, reviewThree } from './tereLessonThree.ts'
 import { exercises, lessonId } from './course.ts'
 import { secondLesson, reviewCheckpoint } from './tereLessonTwo.ts'
 import { defineLesson } from './lessonModel.ts'
@@ -16,12 +17,13 @@ export type TheoryText = string | { text: string; emphasis?: 'form' | 'strong'; 
 export type TheoryPanel =
   | { kind: 'content-group'; panels: TheoryPanel[]; tone?: 'theory'; padding?: 'none' | 'compact' | 'default'; edgeToEdge?: boolean }
   | { kind: 'heading'; label?: string; title: string; subtitle?: string }
-  | { kind: 'paragraph'; text: TheoryText }
+  | { kind: 'paragraph'; text: TheoryText; language?: 'ru' | 'et' }
   | { kind: 'note'; text: TheoryText }
   | { kind: 'phrases'; silent?: boolean; items: { et: string; ru: string; icon?: string }[] }
   | { kind: 'table'; title?: string; headers?: string[]; rows: TheoryText[][]; accent?: number; estonianColumns?: number[]; roomy?: boolean; scrollable?: boolean }
   | { kind: 'example'; item: BilingualExample }
   | { kind: 'example-group'; items: BilingualExample[]; tableHeaders?: [string, string] }
+  | { kind: 'reading-dialogues'; dialogues: { speaker: string; text: string | null; language: 'ru' | 'et' }[][] }
   | { kind: 'dialogue-group'; dialogues: DialogueLine[][] }
 function practice(...ids: string[]) {
   return ids.map((id) => exercises.find((exercise) => exercise.id === id)!)
@@ -134,7 +136,7 @@ export const firstLesson = defineLesson({
   restoreProgress: restoreFirstLessonProgress,
 })
 
-export const publishedLessons = [firstLesson, secondLesson, reviewCheckpoint]
+export const publishedLessons = [firstLesson, secondLesson, reviewCheckpoint, thirdLesson, reviewThree]
 
 export function stageQuestionProgress(questions: Exercise[], attempt: Scores, activeId?: string) {
   const total = questions.length

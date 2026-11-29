@@ -55,7 +55,7 @@ export function TheoryCard({ panel, onPlayDialogueAudio, onPlayPhrase }: { panel
   if (panel.kind === 'content-group') return <ContentGroup tone={panel.tone} padding={panel.padding} edgeToEdge={panel.edgeToEdge}>
     {panel.panels.map((child, index) => <TheoryCard key={index} panel={child} onPlayDialogueAudio={onPlayDialogueAudio} onPlayPhrase={onPlayPhrase} />)}
   </ContentGroup>
-  if (panel.kind === 'paragraph') return <p className="reader-theory-paragraph"><InlineTheory text={panel.text} /></p>
+  if (panel.kind === 'paragraph') return <p className="reader-theory-paragraph" lang={panel.language}><InlineTheory text={panel.text} /></p>
   if (panel.kind === 'note') return <aside className="reader-theory-paragraph"><InlineTheory text={panel.text} /></aside>
   if (panel.kind === 'heading') return <div className="reader-theory-heading">
     {panel.label && <p className="lesson-accent-heading">{panel.label}</p>}
@@ -70,6 +70,19 @@ export function TheoryCard({ panel, onPlayDialogueAudio, onPlayPhrase }: { panel
   if (panel.kind === 'example-group') return <ul className="reader-example-group">
     {panel.items.map((item, index) => <li key={index}><Example item={item} /></li>)}
   </ul>
+  if (panel.kind === 'reading-dialogues') return <ol className="reader-dialogue-group reader-dialogue-group--reading">
+    {panel.dialogues.map((lines, index) => <li key={index}>
+      <ul className="reader-dialogue">
+        {lines.map(({ speaker, text, language }, line) => <li key={line} lang={language}>
+          {text === null || text.startsWith('…') ? <label>
+            <strong>{speaker}: </strong>{text && <span>{text}</span>}
+            <input aria-label={`Диалог ${index + 1}, реплика ${line + 1}`} className="reader-translation-input"
+              lang="et" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} />
+          </label> : <p><strong>{speaker}: </strong>{text}</p>}
+        </li>)}
+      </ul>
+    </li>)}
+  </ol>
   if (panel.kind === 'dialogue-group') return <DialogueGroup dialogues={panel.dialogues} onPlayAudio={onPlayDialogueAudio} />
   return <div className="reader-phrases">
     {panel.items.map(({ et, ru }) => <AudioPhrase key={et} et={et} ru={ru} onPlayAudio={onPlayPhrase} silent={panel.silent} />)}

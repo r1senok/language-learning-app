@@ -20,6 +20,9 @@ export type LessonDefinition = {
   id: string
   number: number
   premium?: boolean
+  autoStudyCatalogIds?: string[]
+  requiresCompletion?: string
+  requiredBeforeLesson?: number
   checkpointTitle?: string
   checkpointSubtitle?: string
   repeatErrors?: boolean

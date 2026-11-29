@@ -821,6 +821,8 @@
 .reader-example-group [lang="et"] { font-weight: 800; }
 .reader-example-group p + p { font-size: var(--lesson-caption-size); color: var(--lesson-text-secondary); }
 .reader-dialogue-group { display: grid; gap: 16px; }
+.reader-dialogue-group--reading { list-style: decimal inside; }
+.reader-dialogue-group--reading label { display: block; min-width: min(220px, 100%); }
 .reader-dialogue { display: grid; gap: 8px; padding-inline: var(--lesson-space); }
 .reader-dialogue > li { width: fit-content; max-width: 100%; min-width: 0; }
 .reader-dialogue > li[data-side="right"] { justify-self: end; }
