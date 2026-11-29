@@ -6,7 +6,7 @@
 
 | Роль | Значение |
 | --- | --- |
-| Семейство | Nunito Variable, вес 200–1000; запасные `ui-rounded, 'SF Pro Rounded', system-ui, sans-serif` |
+| Семейство | Manrope Variable, вес 200–800, запасные `system-ui, sans-serif` |
 | Поверхность, текст | `#FFFFFF`, `#3c3c3c` |
 | Primary, нижняя грань | `#00AAFF`, `#007ebd` |
 | Вторичный акцент иконки | `#FFAA00` |

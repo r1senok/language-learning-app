@@ -1,4 +1,6 @@
-:root { font-family: system-ui, sans-serif; background: #f3f8ef; color: #273926; }
+@import './fonts.css';
+
+:root { background: #f3f8ef; color: #273926; }
 body { margin: 0; }
 main {
   width: min(100% - 32px, 620px); margin: 0 auto;
