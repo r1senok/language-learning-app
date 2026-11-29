@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef, useState } from 'react'
 import { learningPath } from './learningPath'
 import type { PathLesson } from './learningPath'
 
@@ -42,15 +43,44 @@ function PathScenery() {
 }
 
 export function LearningPath({ lessons, recommended, onOpen }: {
-  lessons: readonly PathLesson[]; recommended?: number | string; onOpen: (key: number | string) => void
+  lessons: readonly PathLesson[]; recommended?: number | string; onOpen: (key: number | string, resume: boolean) => void
 }) {
   const path = learningPath(lessons)
+  const [selected, setSelected] = useState<number | string>()
+  const popup = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const popupId = useId()
+
+  useEffect(() => {
+    const card = popup.current
+    if (selected === undefined || !card) return
+
+    card.querySelector('button')?.focus({ preventScroll: true })
+    card.scrollIntoView({ block: 'nearest' })
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !card?.contains(event.target) && !trigger.current?.contains(event.target)) {
+        setSelected(undefined)
+      }
+    }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setSelected(undefined)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('keydown', dismissOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside)
+      document.removeEventListener('keydown', dismissOnEscape)
+    }
+  }, [selected])
 
   return <ol className="learning-path" aria-label="Уроки">
-    {path.map(({ number, title, status, access, progress, checkpointId, subtitle }, index) => {
+    {path.map(({ number, title, status, access, progress, checkpointId, subtitle, partOrder }, index) => {
       const stop = stops[index % stops.length]
       const nextStop = stops[(index + 1) % stops.length]
       const key = checkpointId ?? number
+      const expanded = key === selected
       const completed = status === 'completed'
       const current = key === recommended
       const disabled = access === 'unpublished' || access === 'prerequisite_locked'
@@ -58,17 +88,31 @@ export function LearningPath({ lessons, recommended, onOpen }: {
       const state = access === 'unpublished' ? 'Недоступен' : access === 'prerequisite_locked' ? 'Сначала завершите предыдущий обязательный этап' :
         access === 'premium_locked' ? 'Требуется Premium' : status === 'in_progress' ? `Пройдено ${progress}%. Продолжить` :
         completed ? 'Завершён. Открыть повторно' : 'Начать'
+      const part = checkpointId ? (subtitle ?? 'Закрепление') : `Урок ${number}`
+      const running = access === 'available' && status === 'in_progress'
+      const action = access === 'premium_locked' ? 'Открыть Premium' : running ? 'Продолжить' : completed ? 'Открыть результат' : 'Начать'
       const symbol = completed ? 'check' : checkpointId ? 'star' : (lessonSymbols[number - 1] ?? 'star')
 
-      return <li key={key} className="learning-path__lesson" data-status={status} data-access={access} data-stop={stop} data-current={current || undefined}>
+      return <li key={key} className="learning-path__lesson" data-status={status} data-access={access} data-stop={stop} data-current={current || undefined} data-expanded={expanded || undefined}>
         {index < path.length - 1 && <svg className="learning-path__connector" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d={`M${stop} 0 L${nextStop} 100`} vectorEffect="non-scaling-stroke" />
         </svg>}
         <button type="button" className="learning-path__node" aria-label={`${label}. ${state}`} title={`${label}. ${state}`}
-          aria-current={current ? 'step' : undefined} disabled={disabled} onClick={() => onOpen(key)}>
+          aria-current={current ? 'step' : undefined} aria-expanded={disabled ? undefined : expanded}
+          aria-controls={expanded ? popupId : undefined} disabled={disabled}
+          ref={expanded ? trigger : undefined} onClick={() => setSelected(expanded ? undefined : key)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{symbols[symbol]}</svg>
           {status === 'in_progress' && progress > 0 && <span className="learning-path__progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>}
         </button>
+        {expanded && <div ref={popup} id={popupId} className="learning-path__popup" role="group" aria-labelledby={`${popupId}-title`}>
+          <p className="learning-path__popup-part">{part}{running && partOrder !== undefined && `, часть ${partOrder}`}</p>
+          <h2 id={`${popupId}-title`}>{title}</h2>
+          <button type="button" className="tactile-button tactile-button--wide learning-path__popup-action"
+            onClick={() => {
+              setSelected(undefined)
+              onOpen(key, running)
+            }}>{action}</button>
+        </div>}
       </li>
     })}
   </ol>

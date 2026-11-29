@@ -47,7 +47,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
     return { number, title, access: lessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
       requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
-      subtitle: lesson?.checkpointSubtitle, completed, progress: percentage, started: hasActive,
+      subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }
   }
 
@@ -107,7 +107,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     <div className="learning-path-map">
       <PathScenery />
       <LearningPath lessons={pathLessons} recommended={recommendation?.checkpointId ?? recommendation?.number}
-        onOpen={(key) => open(key, Boolean(recommendation?.activeAt && key === (recommendation.checkpointId ?? recommendation.number)))} />
+        onOpen={open} />
     </div>
     <dialog ref={paywall} className="reader-exit" aria-labelledby="premium-title">
       <h2 id="premium-title">Урок доступен с Premium</h2>

@@ -5,6 +5,7 @@ export type PathLesson = {
   checkpointId?: string
   requiredCheckpoint?: boolean
   subtitle?: string
+  partOrder?: number
   access: LessonAccess
   completed: boolean
   progress: number

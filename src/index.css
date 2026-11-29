@@ -1171,6 +1171,46 @@
   background: #ffffff55;
 }
 .learning-path__progress > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.learning-path__lesson[data-expanded] { z-index: 2; }
+.learning-path__popup {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 14px) 9% auto;
+  display: grid;
+  gap: 8px;
+  padding: 14px 12px 13px;
+  border-radius: 16px;
+  background: var(--color-primary);
+  color: #fff;
+  scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
+}
+.learning-path__popup::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: calc((var(--stop) - 9%) / .82);
+  translate: -50%;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--color-primary);
+}
+.learning-path__popup-part {
+  color: #e0f5ff;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.learning-path__popup h2 { font-size: 20px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.learning-path .learning-path__popup-action {
+  margin-top: 4px;
+  min-height: 46px;
+  border-radius: 12px;
+  background: var(--color-background);
+  color: #0079b5;
+  --tactile-edge-color: #a6ddf6;
+  --tactile-side-width: 0px;
+}
+.learning-path .learning-path__popup-action:focus-visible { outline-color: #fff; }
 .learning-path button:focus-visible, .bottom-nav button:focus-visible {
   outline: 2px solid var(--brand-dark);
   outline-offset: 3px;
