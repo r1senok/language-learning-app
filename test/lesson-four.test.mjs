@@ -5,7 +5,7 @@ import { reviewThree } from '../src/lessons/tereLessonThree.ts'
 import { publishedLessons } from '../src/lessons/readerContent.ts'
 import { lessonFourVocabulary } from '../src/lessons/tereLessonFourVocabulary.ts'
 import { answerIsCorrect, completeLesson, courseProgress, emptyProgress, markAnswer, moveLessonStage } from '../src/lessons/engine.ts'
-import { lessonAccess } from '../src/lessons/learningPath.ts'
+import { lessonAccess, mapLessonAccess } from '../src/lessons/learningPath.ts'
 import { findLessonCatalogWord } from '../src/lessons/lessonVocabulary.ts'
 import { nextPartId, openLesson, readLessonProgress } from '../src/lessons/lessonModel.ts'
 import { checkRetry, continueRetry, reviewQuestions } from '../src/lessons/reviewQueue.ts'
@@ -109,4 +109,12 @@ test('vocabulary reuses catalog IDs and resolves ka only to a unique matching pu
   assert.equal(findLessonCatalogWord(ka, [existing]), existing)
   assert.equal(findLessonCatalogWord(ka, [existing, { ...existing, catalogId: 'ambiguous' }]), undefined)
   assert.equal(findLessonCatalogWord(ka, [{ ...existing, personalId: 'private' }]), undefined)
+})
+
+
+test('the map opens all published lessons and reviews while access rules are paused', () => {
+  for (const lesson of publishedLessons) {
+    assert.equal(mapLessonAccess(true, Boolean(lesson.premium), false, false), 'available')
+  }
+  assert.equal(mapLessonAccess(false, false, true, true), 'unpublished')
 })

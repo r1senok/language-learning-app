@@ -7,7 +7,7 @@ import { lessons } from './course'
 import { courseProgress, moveLessonStage } from './engine'
 import { publishedLessons, stageQuestionProgress } from './readerContent'
 import { masteredScores } from './reviewQueue'
-import { lessonAccess, nextLearningNode } from './learningPath'
+import { mapLessonAccess, nextLearningNode } from './learningPath'
 import type { LessonDefinition } from './lessonModel'
 import { openLesson, partExercises } from './lessonModel'
 import { LessonReader } from './LessonReader'
@@ -53,7 +53,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const prerequisite = lesson?.requiresCompletion ?? (!lesson?.checkpointTitle
       ? checkpoints.find((checkpoint) => checkpoint.requiredBeforeLesson === number)?.id : undefined)
     const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
-    return { number, title, access: lessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
+    return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
       requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
       subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }
