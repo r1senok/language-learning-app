@@ -1,3 +1,4 @@
+import { findLessonCatalogWord } from './lessonVocabulary'
 import { useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
@@ -24,7 +25,14 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
   const activeProgress = activeLesson && progress[activeLesson.id]
   useEffect(() => {
     if (!activeLesson?.autoStudyCatalogIds?.length || !activeProgress) return
-    const remaining = activeLesson.autoStudyCatalogIds.filter((id) => !activeProgress.studiedCatalogIds?.includes(id))
+    const discovered = activeLesson.parts.flatMap((part) =>
+      partExercises(part, activeProgress.attempt).flatMap((exercise) => {
+        if (exercise.kind !== 'word_intro' || exercise.word.catalogId) return []
+        const id = findLessonCatalogWord(exercise.word, catalogWords)?.catalogId
+        return id ? [id] : []
+      }))
+    const remaining = [...new Set([...activeLesson.autoStudyCatalogIds, ...discovered])]
+      .filter((id) => !activeProgress.studiedCatalogIds?.includes(id))
     if (!remaining.length) return
     const added = studyWords(remaining)
     if (added.length) {

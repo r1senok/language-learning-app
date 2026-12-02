@@ -1,3 +1,4 @@
+import { findLessonCatalogWord } from './lessonVocabulary'
 import { wordOrderBank } from './wordBank'
 import { soundFeedback } from '../domain/soundFeedback'
 import type { SoundEvent } from '../domain/soundFeedback'
@@ -64,7 +65,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const bank = bookChoice?.kind === 'word_order' ? wordOrderBank(bookChoice, draftOrder, progress.attemptSeed) : []
   const selectedOrder = [...new Set(draftOrder)].filter((id) => bank.some((option) => option.id === id))
   const newWord = !result && active?.kind === 'word_intro' ? active : undefined
-  const catalogWord = newWord && catalogWords.find(({ catalogId }) => catalogId === newWord.word.catalogId)
+  const catalogWord = newWord && findLessonCatalogWord(newWord.word, catalogWords)
   const catalogForms = studyGrammarRows(catalogWord?.partOfSpeech, catalogWord?.grammaticalForms).map(({ value }) => value)
   const introForms = catalogForms.length ? catalogForms : newWord?.word.forms?.split(', ') ?? []
   const fillBlankStep = isFillBlank(bookChoice)
@@ -73,7 +74,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   const theoryPresentation = !result && part.kind === 'theory' ? part.presentation : undefined
   const keyPhrasesStep = !result && part.templateType === 'phrases'
   const references = active && !result ? referencesForExercise(lesson.references ?? [], active.id) : []
-  const playPhrase = (text: string, language: 'et' | 'ru' = 'et') => pronounce(text, language)
+  const playPhrase = (text: string, language: 'et' | 'ru' = 'et') => pronounce(text, language, lesson.phrasePronunciation)
   const reference = references.length > 0
     ? <LessonReferenceSheet key={active?.id} references={references} onPlayPhrase={playPhrase} />
     : undefined
@@ -236,7 +237,8 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
             onLearn={() => {
               const previous = current()
               if (previous.wordDecisions?.[newWord.id] === 'learn') return true
-              if (hasScore(previous.attempt, newWord.id) || !studyWord(newWord.word.catalogId)) return false
+              const id = catalogWord?.catalogId ?? newWord.word.catalogId
+              if (hasScore(previous.attempt, newWord.id) || !id || !studyWord(id)) return false
               save(markWordDecision(previous, newWord, 'learn', exercises, cloud))
               return true
             }}

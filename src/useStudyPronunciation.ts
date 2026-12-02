@@ -21,9 +21,9 @@ export function useStudyPronunciation() {
   }, [])
   useEffect(() => () => cancel.current(), [])
 
-  function pronounce(text: string, fallbackLanguage?: 'et' | 'ru') {
+  function pronounce(text: string, fallbackLanguage?: 'et' | 'ru', source?: 'device') {
     stop()
-    const url = fallbackLanguage === 'ru' ? undefined : pronunciationUrl(text, import.meta.env.VITE_SUPABASE_URL)
+    const url = source === 'device' || fallbackLanguage === 'ru' ? undefined : pronunciationUrl(text, import.meta.env.VITE_SUPABASE_URL)
     if (!url && fallbackLanguage && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.lang = fallbackLanguage === 'ru' ? 'ru-RU' : 'et-EE'

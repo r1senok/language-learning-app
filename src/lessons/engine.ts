@@ -7,7 +7,7 @@ type BookQuestion = {
   bookId?: string; mode?: 'translate' | 'match' | 'gap' | 'order'; answerSource?: 'vastused-215'
 }
 type Question = { source?: { page: number; exercise?: number; subsection?: number; item?: number; key?: number }; id: string; prompt: string; explanation: string; exampleAudio?: string; scene?: { icon: string; label: string } }
-export type IntroWord = { catalogId: string; et: string; ru: string; forms?: string; note?: string }
+export type IntroWord = { catalogId?: string; et: string; ru: string; forms?: string; note?: string }
 export type WordIntro = Question & { kind: 'word_intro'; word: IntroWord }
 export type MultipleChoice = Question & {
   kind: 'multiple_choice'; options: Option[]; correct: string; accepted?: string[]; book?: BookQuestion

@@ -20,6 +20,7 @@ export type LessonDefinition = {
   id: string
   number: number
   premium?: boolean
+  phrasePronunciation?: 'device'
   autoStudyCatalogIds?: string[]
   requiresCompletion?: string
   requiredBeforeLesson?: number
