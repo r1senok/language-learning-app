@@ -63,16 +63,14 @@ test('every assessed answer is reachable, including duplicate tokens and officia
   assert.equal(answerIsCorrect(repeated, Array(repeated.order.length).fill(repeated.order[0])), false)
 })
 
-test('Lesson 5 access chains its checkpoints without closing earlier lessons', () => {
+test('the access pause opens every published lesson and checkpoint without prior progress', () => {
   assert.equal(fifthLesson.requiresCompletion, 'tere-a1-review-04')
   assert.equal(reviewFive.requiresCompletion, fifthLesson.id)
   assert.equal(reviewFive.requiredBeforeLesson, 6)
-  assert.equal(mapLessonAccess(true, true, false, false), 'available')
-  for (const node of [fifthLesson, reviewFive]) {
-    assert.equal(mapLessonAccess(true, node.premium, false, false, node.enforcePrerequisite), 'prerequisite_locked')
-    assert.equal(mapLessonAccess(true, node.premium, false, true, node.enforcePrerequisite), 'available')
+  for (const { id, premium } of publishedLessons) {
+    assert.equal(mapLessonAccess(true, Boolean(premium), false, false), 'available', id)
   }
-  assert.equal(mapLessonAccess(false, true, false, true, reviewFive.enforcePrerequisite), 'unpublished')
+  assert.equal(mapLessonAccess(false, true, false, false), 'unpublished')
 })
 
 test('number introductions are manual and existing catalog records are reused', () => {

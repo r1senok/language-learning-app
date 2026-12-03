@@ -54,7 +54,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
       ? checkpoints.find((checkpoint) => checkpoint.requiredBeforeLesson === number) : undefined
     const prerequisite = lesson?.requiresCompletion ?? precedingCheckpoint?.id
     const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
-    return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet, lesson?.enforcePrerequisite ?? precedingCheckpoint?.enforcePrerequisite),
+    return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
       requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
       subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }

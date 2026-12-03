@@ -22,9 +22,9 @@ export function lessonAccess(published: boolean, premiumRequired: boolean, hasPr
 // Keep the full course open while the access rules are paused.
 const restrictPublishedLessons = false
 
-export function mapLessonAccess(published: boolean, premiumRequired: boolean, hasPremium: boolean, prerequisiteMet: boolean, enforcePrerequisite = false) {
+export function mapLessonAccess(published: boolean, premiumRequired: boolean, hasPremium: boolean, prerequisiteMet: boolean) {
   return lessonAccess(published, restrictPublishedLessons && premiumRequired, hasPremium,
-    !(restrictPublishedLessons || enforcePrerequisite) || prerequisiteMet)
+    !restrictPublishedLessons || prerequisiteMet)
 }
 
 export function learningPath(lessons: readonly PathLesson[]) {

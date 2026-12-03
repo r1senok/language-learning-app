@@ -50,7 +50,7 @@ const nounCases = [
 
 export const fifthLesson = defineLesson({
   id: 'tere-a1-05', number: 5, bookId, premium: true, requiresCompletion: 'tere-a1-review-04',
-  enforcePrerequisite: true, phrasePronunciation: 'device',
+  phrasePronunciation: 'device',
   autoStudyCatalogIds: lessonFiveVocabulary.flatMap(({ page, catalogId }) => page !== 41 && catalogId ? [catalogId] : []),
   deferredSources: [
     { page: 41, medium: 'audio', resource: 17 }, { page: 42, exercise: '1', medium: 'audio', resource: 18 },
@@ -163,7 +163,7 @@ export const fifthLesson = defineLesson({
 
 export const reviewFive = defineLesson({
   id: 'tere-a1-review-05', number: 5, bookId, premium: true, checkpointTitle: 'Seda te juba oskate',
-  checkpointSubtitle: 'Закрепление урока 5', requiresCompletion: fifthLesson.id, requiredBeforeLesson: 6, enforcePrerequisite: true,
+  checkpointSubtitle: 'Закрепление урока 5', requiresCompletion: fifthLesson.id, requiredBeforeLesson: 6,
   deferredSources: [{ page: 51, exercise: '4', medium: 'missing_answer_key' }],
   parts: [
     practice('review-dialogue-1', '51', 'word_order', 'Диалог 1', reviewIntroduction[0]),

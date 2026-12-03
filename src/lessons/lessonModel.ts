@@ -24,7 +24,6 @@ export type LessonDefinition = {
   phrasePronunciation?: 'device'
   autoStudyCatalogIds?: string[]
   requiresCompletion?: string
-  enforcePrerequisite?: boolean
   requiredBeforeLesson?: number
   checkpointTitle?: string
   checkpointSubtitle?: string
