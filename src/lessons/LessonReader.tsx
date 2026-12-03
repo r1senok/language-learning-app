@@ -229,7 +229,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               if (next === previous) return
               commitFeedback(previous, practiceFinished(partQuestions, next, lesson.repeatErrors) ? enterNextPart(next) : next)
             }} /> : newWord ? <NewWordCard key={newWord.id} actionTarget={actionTarget} word={newWord.word}
-            forms={introForms} revealed={progress.wordDecisions?.[newWord.id] === 'learn'}
+            forms={introForms} onPlayPrompt={newWord.word.numericValue === undefined ? undefined : playPhrase} revealed={progress.wordDecisions?.[newWord.id] === 'learn'}
             onKnow={() => {
               const previous = current()
               saveWordVisit(previous, markWordDecision(previous, newWord, 'known', exercises, cloud), newWord)

@@ -15,9 +15,9 @@ export function WordOrder({ exercise, bank, order, score, actionTarget, onOrder,
   const complete = bank.length > 0 && order.length === bank.length
 
   return <div className="word-order">
-    <div className="fill-in-blank__heading"><h2 className="lesson-accent-heading">{exerciseLabels.wordOrder}</h2>{reference}</div>
+    <div className="fill-in-blank__heading"><h2 className="lesson-accent-heading">{exercise.instruction ?? exerciseLabels.wordOrder}</h2>{reference}</div>
     {exercise.context && <p>{exercise.context}</p>}
-    <QuestionPrompt text={exercise.prompt} plain={exercise.silent} language={exercise.book?.language ?? 'ru'} onPlayAudio={onPlayAudio} />
+    <QuestionPrompt text={exercise.prompt} plain={exercise.silent} language={exercise.promptLanguage ?? exercise.book?.language ?? 'ru'} onPlayAudio={onPlayAudio} />
     <div className="word-order__answer" role="group" aria-label="Собранное предложение">
       {order.map((id) => <button className="lesson-option word-order__chip" type="button" key={id} lang="et"
         disabled={checked} onClick={() => onOrder(order.filter((part) => part !== id))}>{label(id)}</button>)}

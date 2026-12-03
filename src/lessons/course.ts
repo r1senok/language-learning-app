@@ -6,7 +6,8 @@ export const lessons: (readonly [string, string] | undefined)[] = [
   ['Palun ja aitäh!', 'Пожалуйста и спасибо!'],
   ['Kas te räägite eesti keelt?', 'Вы говорите по-эстонски?'],
   ['Minu nimi on…', 'Меня зовут…'],
-  ...Array.from({ length: 16 }, () => undefined),
+  ['Mis kell on?', 'Который час?'],
+  ...Array.from({ length: 15 }, () => undefined),
 ]
 
 function choice(id: string, prompt: string, options: string[], correct: number, explanation: string,

@@ -27,7 +27,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     if (!activeLesson?.autoStudyCatalogIds?.length || !activeProgress) return
     const discovered = activeLesson.parts.flatMap((part) =>
       partExercises(part, activeProgress.attempt).flatMap((exercise) => {
-        if (exercise.kind !== 'word_intro' || exercise.word.catalogId) return []
+        if (exercise.kind !== 'word_intro' || exercise.word.catalogId || exercise.word.numericValue !== undefined) return []
         const id = findLessonCatalogWord(exercise.word, catalogWords)?.catalogId
         return id ? [id] : []
       }))
@@ -50,10 +50,11 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const active = saved?.activeAttempt
     const hasActive = saved?.stepId !== '@result' && Boolean(saved?.stepId || (!completed && Object.keys(saved?.attempt ?? {}).length)) &&
       !(active && saved?.history?.[active.id])
-    const prerequisite = lesson?.requiresCompletion ?? (!lesson?.checkpointTitle
-      ? checkpoints.find((checkpoint) => checkpoint.requiredBeforeLesson === number)?.id : undefined)
+    const precedingCheckpoint = !lesson?.checkpointTitle
+      ? checkpoints.find((checkpoint) => checkpoint.requiredBeforeLesson === number) : undefined
+    const prerequisite = lesson?.requiresCompletion ?? precedingCheckpoint?.id
     const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
-    return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
+    return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet, lesson?.enforcePrerequisite ?? precedingCheckpoint?.enforcePrerequisite),
       requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
       subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }

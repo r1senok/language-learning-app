@@ -7,7 +7,7 @@ type BookQuestion = {
   bookId?: string; mode?: 'translate' | 'match' | 'gap' | 'order'; answerSource?: 'vastused-215'
 }
 type Question = { source?: { page: number; exercise?: number; subsection?: number; item?: number; key?: number }; id: string; prompt: string; explanation: string; exampleAudio?: string; scene?: { icon: string; label: string } }
-export type IntroWord = { catalogId?: string; et: string; ru: string; forms?: string; note?: string }
+export type IntroWord = { catalogId?: string; et: string; ru: string; forms?: string; note?: string; numericValue?: number }
 export type WordIntro = Question & { kind: 'word_intro'; word: IntroWord }
 export type MultipleChoice = Question & {
   kind: 'multiple_choice'; options: Option[]; correct: string; accepted?: string[]; book?: BookQuestion
@@ -16,7 +16,7 @@ export type MultipleChoice = Question & {
   showCorrectAnswer?: boolean; optionLimit?: number
 }
 export type FillBlank = Question & { kind: 'fill_blank'; options: Option[]; correct: string; sentence?: { before: string; after: string }; context?: string }
-export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; context?: string; silent?: boolean; book?: BookQuestion }
+export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; context?: string; instruction?: string; promptLanguage?: 'et' | 'ru'; silent?: boolean; book?: BookQuestion }
 export type FreeTextTranslation = Question & { kind: 'free_text_translation'; acceptedAnswers: string[]; context?: string; gap?: boolean }
 export type Exercise = FreeTextTranslation | WordIntro | MultipleChoice | FillBlank | WordOrderExercise | (Question & (
   | { kind: 'matching_pairs'; matchingMode?: 'submit'; instruction?: string; columnLabels?: { left: string; right: string }; book?: BookQuestion; pairs: { id: string; left: string; right: string }[] }

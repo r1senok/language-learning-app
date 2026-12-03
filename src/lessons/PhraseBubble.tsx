@@ -7,7 +7,7 @@ type PhraseBubbleProps = {
   | { variant: 'prompt'; plain?: boolean }
 )
 
-function PhraseAudioButton({ text, onPlayAudio }: {
+export function PhraseAudioButton({ text, onPlayAudio }: {
   text: string; onPlayAudio?: (text: string) => void
 }) {
   return <>

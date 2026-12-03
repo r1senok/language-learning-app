@@ -1,3 +1,4 @@
+import { fifthLesson, reviewFive } from './tereLessonFive.ts'
 import { fourthLesson, reviewFour } from './tereLessonFour.ts'
 import { thirdLesson, reviewThree } from './tereLessonThree.ts'
 import { exercises, lessonId } from './course.ts'
@@ -143,7 +144,7 @@ export const firstLesson = defineLesson({
   restoreProgress: restoreFirstLessonProgress,
 })
 
-export const publishedLessons = [firstLesson, secondLesson, reviewCheckpoint, thirdLesson, reviewThree, fourthLesson, reviewFour]
+export const publishedLessons = [firstLesson, secondLesson, reviewCheckpoint, thirdLesson, reviewThree, fourthLesson, reviewFour, fifthLesson, reviewFive]
 
 export function stageQuestionProgress(questions: Exercise[], attempt: Scores, activeId?: string) {
   const total = questions.length

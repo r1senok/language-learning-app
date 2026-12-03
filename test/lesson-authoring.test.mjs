@@ -14,7 +14,9 @@ test('published template IDs, reference targets, glossary entries and instructio
     unique((lesson.references ?? []).map(({ id }) => id))
     const exercises = lesson.parts.flatMap((part) => part.exercises ?? [])
     unique(exercises.map(({ id }) => id))
-    unique(exercises.filter(({ kind }) => kind === 'word_intro').map(({ word }) => word.catalogId))
+    const glossary = exercises.filter(({ kind }) => kind === 'word_intro').map(({ word }) => word)
+    unique(glossary.flatMap(({ catalogId }) => catalogId ? [catalogId] : []))
+    unique(glossary.map(({ et }) => et.normalize('NFC').trim().toLocaleLowerCase('et')))
     for (const { exerciseIds } of lesson.references ?? []) assert.ok(exerciseIds.every((id) => exercises.some((item) => item.id === id)))
     for (const exercise of exercises) {
       assert.notEqual(exerciseTemplate(exercise), 'unsupported', exercise.id)

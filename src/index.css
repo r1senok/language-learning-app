@@ -863,6 +863,7 @@
 }
 .word-intro__body { width: 100%; display: grid; justify-items: center; gap: clamp(12px, 3dvh, 30px); }
 .word-intro__word { font-size: var(--type-featured-word); line-height: 1; font-weight: 900; }
+.word-intro__word .reader-phrase__audio { font: inherit; margin-inline: auto; }
 .word-intro__forms {
   display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 8px 10px;
   background: var(--surface-soft); border-radius: var(--radius-card); color: var(--lesson-text-secondary);

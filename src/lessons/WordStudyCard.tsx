@@ -1,11 +1,16 @@
+import { PhraseAudioButton } from './PhraseBubble'
+
 export function WordStudyCard({ prompt, answer, promptLanguage, answerLanguage, formsLanguage = promptLanguage,
-  forms, revealed, note }: {
+  forms, revealed, note, hint, onPlayPrompt }: {
   prompt: string; answer: string; promptLanguage: string; answerLanguage: string
-  formsLanguage?: string; forms: string[]; revealed: boolean; note?: string
+  formsLanguage?: string; forms: string[]; revealed: boolean; note?: string; hint?: string; onPlayPrompt?: (text: string) => void
 }) {
   return <div className="word-intro__card">
     <div className="word-intro__body">
-      <p className="word-intro__word" lang={promptLanguage}>{prompt}</p>
+      <p className="word-intro__word" lang={promptLanguage}>
+        {onPlayPrompt ? <PhraseAudioButton text={prompt} onPlayAudio={onPlayPrompt} /> : prompt}
+      </p>
+      {hint && <p>{hint}</p>}
       {forms.length > 0 && <ul className="word-intro__forms" lang={formsLanguage} aria-label="Основные формы">
         {forms.map((form, index) => <li key={index}>{form}</li>)}
       </ul>}
