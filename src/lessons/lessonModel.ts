@@ -1,4 +1,5 @@
 import { completion, hasScore, identifyAttempt, mergeScores, loadLesson, moveLessonStage, resumeFromCloud } from './engine.ts'
+import { wordOrderDistractors } from './wordOrderDistractors.ts'
 import { masteredScores } from './reviewQueue.ts'
 import type { Exercise, LessonProgress, Scores } from './engine.ts'
 import type { ReferenceContent, TheoryPanel } from './readerContent.ts'
@@ -35,6 +36,14 @@ export type LessonDefinition = {
   restoreProgress?: (progress: LessonProgress) => LessonProgress
 }
 
+function withWordOrderDistractors(exercises: Exercise[]) {
+  return exercises.map((exercise) => {
+    if (exercise.kind !== 'word_order' || exercise.distractors) return exercise
+    const distractors = wordOrderDistractors[exercise.id]
+    return distractors ? { ...exercise, distractors } : exercise
+  })
+}
+
 export function defineLesson({ bookId, parts, ...lesson }: Omit<LessonDefinition, 'parts'> & {
   bookId: string; parts: readonly (PartContent & { page: string })[]
 }): LessonDefinition {
@@ -42,7 +51,12 @@ export function defineLesson({ bookId, parts, ...lesson }: Omit<LessonDefinition
     repeatErrors: true,
     ...lesson,
     parts: parts.map(({ page, ...part }, index) => ({
-      ...part, order: index + 1, source: { bookId, lessonId: lesson.id, page },
+      ...part,
+      ...(part.kind === 'practice' && {
+        exercises: withWordOrderDistractors(part.exercises),
+        ...(part.legacyExercises && { legacyExercises: withWordOrderDistractors(part.legacyExercises) }),
+      }),
+      order: index + 1, source: { bookId, lessonId: lesson.id, page },
     })),
   }
 }

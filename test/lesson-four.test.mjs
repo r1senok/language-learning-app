@@ -39,7 +39,7 @@ test('book forms, word banks, alternatives and dialogue checkpoint keys are grad
       const bank = wordOrderBank(exercise, [], 'lesson4-test')
       const bankIds = new Set(bank.map(({ id }) => id))
       const sequences = wordOrderSequences(exercise)
-      assert.ok(sequences.some((sequence) => sequence.length === bank.length && sequence.every((id) => bankIds.has(id))))
+      assert.ok(sequences.some((sequence) => sequence.length + 3 === bank.length && sequence.every((id) => bankIds.has(id))))
       for (const sequence of sequences) assert.ok(answerIsCorrect(exercise, sequence))
     }
     if (exercise.kind === 'fill_blank') {

@@ -45,7 +45,7 @@ test('every assessed answer is reachable, including duplicate tokens and officia
     if (exercise.kind === 'word_order') {
       const expected = wordOrderSequences(exercise)
       const bank = wordOrderBank(exercise, [], 'lesson-five')
-      assert.ok(expected.some((order) => order.length === bank.length && order.every((id) => bank.some((option) => option.id === id))))
+      assert.ok(expected.some((order) => order.length + 3 === bank.length && order.every((id) => bank.some((option) => option.id === id))))
       for (const order of expected) assert.ok(answerIsCorrect(exercise, order), exercise.id)
     } else {
       const accepted = exercise.accepted ?? [exercise.correct]

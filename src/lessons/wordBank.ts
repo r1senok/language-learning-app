@@ -47,6 +47,10 @@ export function wordOrderSequences(exercise: WordOrderExercise) {
     .filter((sequence) => sequence.length > 0 && sequence.every((id) => isStudyWord(labels.get(id) ?? '')))
 }
 
+export function wordOrderTileLimit(exercise: WordOrderExercise, bank: Option[]) {
+  return Math.max(0, bank.length - (exercise.distractors?.length ?? 0))
+}
+
 export function wordOrderBank(exercise: WordOrderExercise, selected: string[], attemptSeed = '') {
   const { id, options } = exercise
   const sequences = wordOrderSequences(exercise)
@@ -56,7 +60,9 @@ export function wordOrderBank(exercise: WordOrderExercise, selected: string[], a
     candidate.filter((id) => selectedIds.has(id)).length > best.filter((id) => selectedIds.has(id)).length
       ? candidate : best, candidates[0] ?? [])
   const ids = new Set(sequence)
-  return shuffledWordBank(id, options.filter((option) => ids.has(option.id)), sequence, attemptSeed)
+  const tiles = options.filter((option) => ids.has(option.id))
+  const distractors = exercise.distractors?.map((text, index) => ({ id: `distractor-${index + 1}`, text })) ?? []
+  return shuffledWordBank(id, [...tiles, ...distractors], sequence, attemptSeed)
 }
 
 export function sentenceOrder(id: string, prompt: string, answers: string[], source: WordOrderExercise['source'], context?: string): WordOrderExercise {

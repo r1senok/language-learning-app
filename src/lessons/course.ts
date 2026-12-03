@@ -1,4 +1,5 @@
 import type { Exercise } from './engine.ts'
+import { wordOrderDistractors } from './wordOrderDistractors.ts'
 
 export const lessonId = 'tere-a1-01'
 export const lessons: (readonly [string, string] | undefined)[] = [
@@ -16,7 +17,8 @@ function choice(id: string, prompt: string, options: string[], correct: number, 
 }
 
 function order(id: string, prompt: string, words: string[], order: string[], explanation: string): Exercise {
-  return { id, prompt, options: words.map((text) => ({ id: text, text })), order, explanation, kind: 'word_order', exampleAudio: order.join(' ') + '.' }
+  return { id, prompt, options: words.map((text) => ({ id: text, text })), order, explanation,
+    kind: 'word_order', exampleAudio: order.join(' ') + '.', distractors: wordOrderDistractors[id] }
 }
 
 export const blocks: { title: string; exercises: Exercise[] }[] = [

@@ -16,7 +16,7 @@ export type MultipleChoice = Question & {
   showCorrectAnswer?: boolean; optionLimit?: number
 }
 export type FillBlank = Question & { kind: 'fill_blank'; options: Option[]; correct: string; sentence?: { before: string; after: string }; context?: string }
-export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; context?: string; instruction?: string; promptLanguage?: 'et' | 'ru'; silent?: boolean; book?: BookQuestion }
+export type WordOrderExercise = Question & { kind: 'word_order'; options: Option[]; order: string[]; alternativeOrders?: string[][]; distractors?: readonly [string, string, string]; context?: string; instruction?: string; promptLanguage?: 'et' | 'ru'; silent?: boolean; book?: BookQuestion }
 export type FreeTextTranslation = Question & { kind: 'free_text_translation'; acceptedAnswers: string[]; context?: string; gap?: boolean }
 export type Exercise = FreeTextTranslation | WordIntro | MultipleChoice | FillBlank | WordOrderExercise | (Question & (
   | { kind: 'matching_pairs'; matchingMode?: 'submit'; instruction?: string; columnLabels?: { left: string; right: string }; book?: BookQuestion; pairs: { id: string; left: string; right: string }[] }
@@ -28,8 +28,10 @@ export type BookExercise = BookChoice | BookOrder
 export const isBookChoice = (exercise?: Exercise): exercise is BookExercise =>
   (exercise?.kind === 'multiple_choice' || exercise?.kind === 'word_order') && exercise.book !== undefined
 
-export function wordOrderReady(exercise: WordOrderExercise, count: number) {
-  return wordOrderSequences(exercise).some((order) => order.length === count)
+export function wordOrderReady(exercise: WordOrderExercise, count: number, bank?: Option[]) {
+  const available = bank && new Set(bank.map(({ id }) => id))
+  return wordOrderSequences(exercise).some((order) => order.length === count &&
+    (!available || order.every((id) => available.has(id))))
 }
 
 export function normalizeTranslation(text: string) {

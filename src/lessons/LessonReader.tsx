@@ -5,7 +5,7 @@ import type { SoundEvent } from '../domain/soundFeedback'
 import { useStudyPronunciation } from '../useStudyPronunciation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage } from './engine'
+import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
 import type { Exercise, LessonProgress, WordIntro } from './engine'
 import { adjacentPart, firstIncompletePart, nextPartId, partExercises } from './lessonModel'
 import type { LessonDefinition } from './lessonModel'
@@ -216,8 +216,9 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               const draft = previous.choiceDraft
               if (draft?.exerciseId !== bookChoice.id || (!retrying && hasScore(previous.attempt, bookChoice.id))) return
               const inputs = bookChoice.kind === 'word_order' ? selectedOrder : [draft.optionId]
-              if (inputs.length && (bookChoice.kind === 'free_text_translation' || inputs.every((id) => choiceOptions.some((option) => option.id === id))) &&
-                  (bookChoice.kind !== 'word_order' || inputs.length === bank.length)) {
+              const ready = bookChoice.kind === 'word_order' ? wordOrderReady(bookChoice, inputs.length, bank)
+                : bookChoice.kind === 'free_text_translation' || choiceOptions.some(({ id }) => id === draft.optionId)
+              if (ready && inputs.length) {
                 const next = retrying ? checkRetry(previous, bookChoice, inputs) :
                   markAnswer(previous, bookChoice, inputs, exercises, cloud, lesson.repeatErrors)
                 commitAnswer(previous, next, retrying ? next.choiceDraft?.reviewScore : next.attempt[bookChoice.id])

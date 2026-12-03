@@ -99,11 +99,11 @@ test('the required review gates only its designated lesson and becomes the recom
     index === 3 ? { ...node, access: 'available' } : node)).number, 4)
 })
 
-test('the secretary question uses five Estonian cards and keeps the original display punctuation', () => {
-  const exercise = languageTranslations.find(({ id }) => id === 'l3-ex4-q11')
+test('the secretary question uses Estonian cards and keeps the original display punctuation', () => {
+  const exercise = assessed(thirdLesson).find(({ id }) => id === 'l3-ex4-q11')
   assert.equal(exercise.prompt, 'Как по-эстонски «секретарь»?')
   const bank = wordOrderBank(exercise, [])
-  assert.deepEqual(bank.map(({ text }) => wordTokenLabel(text)).sort(), ['eesti', 'keeles', 'kuidas', 'on', 'sekretär'])
+  assert.deepEqual(bank.map(({ text }) => wordTokenLabel(text)).sort(), ['eesti', 'keeles', 'kuidas', 'on', 'õpetaja', 'inimene', 'sekretär', 'vene'].sort())
   assert.equal(exercise.order.map((id) => exercise.options.find((entry) => entry.id === id).text).join(' '),
     'Kuidas on eesti keeles „sekretär“?')
   assert.ok(answerIsCorrect(exercise, exercise.order))
