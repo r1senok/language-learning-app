@@ -1178,8 +1178,8 @@
 .word-intro__forms { background: white; font-size: 16px; font-weight: 700; }
 .word-intro__translation { font-weight: 700; color: #246086; }
 .word-intro__actions .tactile-button--green, .tactile-button--green { background: #10ac70; --tactile-edge-color: #07895d; }
-.word-intro__learn, .tactile-button--orange { background: #ffae21; --tactile-edge-color: #e28a00; color: #573100; }
 .tactile-button--primary { background: #049bf0; --tactile-edge-color: #087dc6; }
+.word-intro__learn, .tactile-button--orange { background: #ffae21; --tactile-edge-color: #e28a00; color: #573100; }
 .answer-grid .lesson-option, .matching-card .lesson-option, .word-order__chip {
   border-width: 2px; transition: background-color .18s, border-color .18s, color .18s, transform .15s;
 }
