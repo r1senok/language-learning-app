@@ -352,19 +352,43 @@
 .study-session .complete-state h2 {
   font-size: var(--type-dialog-title); font-weight: var(--type-extrabold); line-height: 1.2;
 }
-.add-modal h2 { margin-top: 5px; }.add-modal > p { color: #888; font-size: 13px; margin-bottom: 22px; }
-.add-modal label { display: block; text-align: left; margin-bottom: 14px; }
-.add-modal label span { display: block; color: #888; font-size: 9px; font-weight: 900; letter-spacing: .8px; margin: 0 0 5px 5px; }
-.add-modal input { width: 100%; height: 52px; border: 2px solid #ddd; border-bottom-width: 4px; outline: none; border-radius: 15px; padding: 0 14px; font-size: 16px; font-weight: var(--type-bold); }
-.add-modal input:focus { border-color: var(--brand-border); }
+.modal-backdrop {
+  position: fixed; z-index: 100; inset: 0; background: #102a4560;
+  backdrop-filter: blur(4px); display: grid; place-items: center;
+  padding: max(16px, var(--safe-top)) 16px max(16px, env(safe-area-inset-bottom)); animation: fade-in .2s;
+}
+@keyframes fade-in { from { opacity: 0; } }
+.auth-modal, .add-modal {
+  position: relative; width: min(100%, 440px); max-height: 100%; overflow-y: auto;
+  padding: 28px; border-radius: 24px; background: white; box-shadow: 0 16px 70px #112c4a26;
+  text-align: center; animation: sheet-in .25s var(--ease-out);
+}
+.modal-close {
+  position: absolute; top: 14px; right: 14px; width: 44px; height: 44px;
+  color: #355a78; background: #f1f6fa; border-radius: 50%; display: grid; place-items: center;
+}
+.modal-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+.modal-emoji { font-size: 48px; }
+.add-modal h2, .auth-modal h2, .status-sheet h2, .reader-exit h2, .study-session .complete-state h2 {
+  font-size: var(--type-dialog-title); font-weight: var(--type-extrabold); line-height: 1.2;
+}
+.add-modal h2 { margin-top: 5px; }
 .add-modal .tactile-button { margin-top: 21px; }
-.modal-fields { display: grid; grid-template-columns: .75fr 1.25fr; gap: 10px; }
-.auth-modal { position: relative; width: min(100%, 470px); max-height: calc(100vh - 32px); overflow-y: auto; padding: 28px; border: 2px solid #e5e5e5; border-bottom-width: 7px; border-radius: 28px; background: white; box-shadow: 0 18px 0 rgba(35,52,24,.14); text-align: center; animation: modal-in .35s cubic-bezier(.2,.9,.25,1.2); }
-.auth-modal__icon { width: 67px; height: 62px; margin: 0 auto 15px; display: grid; place-items: center; border: 2px solid #bce8fb; border-bottom-width: 6px; border-radius: 21px; color: var(--info-dark); background: var(--info-light); }
+.modal-fields { display: grid; grid-template-columns: minmax(0,.75fr) minmax(0,1.25fr); gap: 10px; }
+.auth-modal__icon {
+  width: 62px; height: 62px; margin: 0 auto 15px; display: grid; place-items: center;
+  border-radius: 21px; color: var(--brand-dark); background: var(--brand-light);
+}
 .auth-modal__icon svg { width: 36px; stroke: currentColor; stroke-width: 2.2; fill: none; }
-.auth-modal > p { max-width: 370px; margin: 7px auto 19px; color: #777; font-size: 12px; line-height: 1.45; font-weight: 700; }
-.auth-email { display: block; margin-bottom: 12px; text-align: left; }.auth-email span { display: block; margin: 0 0 5px 5px; color: #888; font-size: 9px; font-weight: 900; letter-spacing: .8px; }
-.auth-email input { width: 100%; height: 52px; padding: 0 14px; border: 2px solid #ddd; border-bottom-width: 4px; border-radius: 15px; color: #aaa; background: #f7f7f7; font-size: 16px; font-weight: var(--type-bold); }
+.auth-modal > p, .add-modal > p { margin: 9px auto 20px; color: #516e89; font-size: 15px; line-height: 1.45; font-weight: 600; }
+.auth-modal > p[role="alert"] { color: #b32646; margin: 14px 0 0; }
+.auth-email, .add-modal label { display: block; margin-bottom: 16px; text-align: left; }
+.auth-email span, .add-modal label span { display: block; margin: 0 0 6px 4px; color: #526e89; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.auth-email input, .add-modal input {
+  width: 100%; height: 50px; padding: 0 14px; border: 2px solid #dfeaf3; border-radius: 14px;
+  color: var(--ink); background: #f8fbfd; font-size: 16px; font-weight: var(--type-bold);
+}
+.auth-email input:focus, .add-modal input:focus { outline: none; border-color: var(--color-primary); }
 .auth-modal .tactile-button:disabled { filter: grayscale(.65); opacity: .55; }
 .auth-setup { margin-top: 18px; padding: 14px; border-radius: 16px; background: #f7f7f7; text-align: left; }.auth-setup b { font-size: 11px; font-weight: 900; }.auth-setup ol { margin: 8px 0 0 18px; color: #777; font-size: 10px; line-height: 1.45; font-weight: 700; list-style: decimal; }.auth-setup li + li { margin-top: 4px; }
 

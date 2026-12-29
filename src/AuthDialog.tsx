@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { authErrorMessage, sendEmailLink, signInWithGoogle } from './services/auth'
 import type { AuthIntent } from './services/auth'
@@ -19,6 +19,12 @@ export function AuthDialog({ intent, client, ready, onClose, closeIcon, children
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const submitting = useRef(false)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    form.current?.focus({ preventScroll: true })
+    return () => { if (previous instanceof HTMLElement) previous.focus({ preventScroll: true }) }
+  }, [])
 
   async function start(method: Method) {
     if (!client || submitting.current) return
@@ -54,9 +60,20 @@ export function AuthDialog({ intent, client, ready, onClose, closeIcon, children
   }
 
   return <div className="modal-backdrop" onPointerDown={onClose}>
-    <form className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title"
+    <form ref={form} tabIndex={-1} className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title"
       onPointerDown={(event) => event.stopPropagation()} onSubmit={submit}
-      onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose()
+        if (event.key !== 'Tab') return
+        const dialog = event.currentTarget
+        const items = dialog.querySelectorAll<HTMLElement>('button:enabled, input:enabled')
+        const first = items[0], last = items[items.length - 1]
+        if (event.shiftKey ? event.target === first || event.target === dialog : event.target === last) {
+          event.preventDefault()
+          const target = event.shiftKey ? last : first
+          target.focus()
+        }
+      }}>
       <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">{closeIcon}</button>
       <div className="auth-modal__icon">{children}</div>
       <span className="eyebrow">{intent === 'signup' ? 'НОВЫЙ АККАУНТ' : 'С ВОЗВРАЩЕНИЕМ'}</span>
