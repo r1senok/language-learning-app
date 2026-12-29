@@ -4,11 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFFFF" />
-    <title>Takku</title>
+    <title>Takku — Эстонский язык · A1</title>
+    <link rel="preload" as="image" href="/traveler.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div role="status" style="text-align:center;padding:25vh 24px 0;color:#162f4b;font:600 16px/1.5 system-ui,sans-serif">
+        <img src="/takku-logo.svg" width="100" alt="Takku" />
+        <p id="loading">Открываем курс…</p>
+        <a hidden id="reload" href="" style="color:#007bbd">Попробовать ещё раз</a>
+        <noscript>Для работы Takku включите JavaScript в браузере.</noscript>
+      </div>
+    </div>
+    <script>
+      function showRetry() {
+        const label = document.getElementById('loading')
+        if (!label) return
+        label.textContent = 'Курс пока не загрузился. Проверьте подключение.'
+        document.getElementById('reload').hidden = false
+      }
+      window.addEventListener('error', showRetry, { once: true })
+      window.setTimeout(showRetry, 12000)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

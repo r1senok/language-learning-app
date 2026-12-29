@@ -158,13 +158,13 @@ export class CloudSync {
     this.running = undefined
   }
 
-  setCatalog(catalog: Word[] | undefined) {
+  setCatalog(catalog: Word[] | undefined, authoritative = true) {
     if (catalog !== undefined) {
       this.cache.catalog = catalog
-      this.catalogKnown = true
+      this.catalogKnown = authoritative
     }
-    this.catalogReady = true
-    this.publish(catalog !== undefined)
+    this.catalogReady = authoritative
+    this.publish(authoritative && catalog !== undefined)
     if (this.running) void this.running.then(() => this.refresh())
     else void this.refresh()
   }

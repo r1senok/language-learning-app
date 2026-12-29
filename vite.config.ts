@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { buildGlossary } from './src/services/catalogBackup'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,6 +13,16 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    define: { __TAKKU_GLOSSARY__: JSON.stringify(buildGlossary(JSON.parse(
+      readFileSync(new URL('./supabase/grammar/review/working-647.json', import.meta.url), 'utf8'),
+    ))) },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: { groups: [{ name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] },
+        },
+      },
+    },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

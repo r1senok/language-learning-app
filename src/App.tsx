@@ -1,7 +1,7 @@
 import { SoundSettings } from './SoundSettings'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
-import { QuestionPrompt } from './lessons/QuestionPrompt'
+import { Avatar, Glyph } from './CourseArt'
 import { ReaderHeader } from './lessons/ReaderLayout'
 import { StudyCount, TrainingHome } from './TrainingHome'
 import { WordTraining, wordForms } from './WordTraining'
@@ -32,13 +32,6 @@ const supabaseClient = createSupabaseClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 )
-
-const catalogErrorMessages = {
-  configuration: 'Проверьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY для этой сборки.',
-  access: 'Supabase отклонил запрос. Проверьте публичный ключ и доступ на чтение слов и переводов.',
-  network: 'Не удалось связаться с Supabase. Проверьте подключение и повторите загрузку.',
-  response: 'Supabase вернул неожиданный ответ. Проверьте настройки API и повторите загрузку.',
-}
 
 const statusLabels = { new: 'Новое', learning: 'Изучаю', pending_reverse: 'Обратная проверка', learned: 'Выучено' }
 type TrainingMode = 'new' | 'review'
@@ -83,8 +76,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   useEffect(() => {
-    if (catalog.status === 'loading') return
-    if (sync) sync.setCatalog(catalog.words)
+    if (sync) sync.setCatalog(catalog.words, catalog.status === 'ready')
   }, [catalog.status, catalog.words, sync])
 
   useEffect(() => {
@@ -107,7 +99,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
 
   function currentProgress() {
     const account = sync?.getView().progress
-    const raw = account ?? mergePublishedCatalog(latestGuest.current, catalog.words ?? [])
+    const raw = account ?? mergePublishedCatalog(latestGuest.current, catalog.words)
     return availableLearningProgress(raw, catalog.words)
   }
 
@@ -116,7 +108,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       for (const action of actions) void sync.enqueue(action)
       return
     }
-    const saved = mergePublishedCatalog(latestGuest.current, catalog.words ?? [])
+    const saved = mergePublishedCatalog(latestGuest.current, catalog.words)
     const merged = preserveDormantGuestProgress(saved, availableLearningProgress(saved, catalog.words), next)
     latestGuest.current = merged
     saveGuestProgress(merged)
@@ -124,18 +116,18 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
   }
 
   const individualProgress = useMemo(() => {
-    const progress = cloud?.progress ?? mergePublishedCatalog(guest, catalog.words ?? [])
+    const progress = cloud?.progress ?? mergePublishedCatalog(guest, catalog.words)
     return availableLearningProgress(progress, catalog.words)
   }, [cloud?.progress, guest, catalog.words])
   const { words, queue } = individualProgress
 
-  const dictionary = useMemo(() => sortByEstonian(sharedCatalogWithProgress(catalog.words ?? [], words)), [catalog.words, words])
+  const dictionary = useMemo(() => sortByEstonian(sharedCatalogWithProgress(catalog.words, words)), [catalog.words, words])
   const filteredWords = useMemo(() => filterDictionary(dictionary, search, dictionaryStatus, category),
     [dictionary, search, dictionaryStatus, category])
   const categories = useMemo(() => [...new Set(dictionary.flatMap((word) => word.categories ?? []))].sort(), [dictionary])
   const learnedWords = words.filter((word) => word.progress === 3)
   const studyingCount = words.filter((word) => word.progress === 1 || word.progress === 2).length
-  const trainingById = new Map(training ? trainingCandidates(training.mode, individualProgress, catalog.words ?? [])
+  const trainingById = new Map(training ? trainingCandidates(training.mode, individualProgress, catalog.words)
     .map((word) => [word.id, word]) : [])
   if (training?.introduced !== undefined) {
     const introduced = words.find((word) => word.id === training.introduced)
@@ -145,26 +137,27 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
   const trainingWord = trainingById.get(trainingIds[0])
   const statusWord = words.find((word) => word.id === statusWordId)
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [primaryTab, catalogOpen])
-
   function selectTab(tab: PrimaryTab) {
     setTraining(undefined)
     setStatusWordId(null)
     setCatalogOpen(false)
     setPrimaryTab(tab)
+    window.scrollTo(0, 0)
   }
 
   function startTraining(mode: TrainingMode) {
-    const candidates = trainingCandidates(mode, currentProgress(), catalog.words ?? [])
+    const candidates = trainingCandidates(mode, currentProgress(), catalog.words)
     const ids = shuffledOptions(candidates.map(({ id }) => id), crypto.randomUUID())
     setStatusWordId(null)
     setCatalogOpen(false)
     setTraining({ mode, ids, total: ids.length })
   }
 
-  function openCatalog() {
+  function openCatalog(status = 'all') {
+    setDictionaryStatus(status)
+    setShowFilters(status !== 'all')
+    setSearch('')
+    setCategory('')
     setTraining(undefined)
     setCatalogOpen(true)
   }
@@ -294,9 +287,9 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       allLearned={dictionary.length > 0 && dictionary.every(({ progress }) => progress === 3) && !studyingCount}
       onClose={() => setTraining(undefined)}
       onClassify={classifyTrainingWord} onReview={reviewTrainingWord} onNext={() => nextTrainingWord()} />
-      : catalogOpen && primaryTab === 'vocabulary' ? <main className="dictionary-screen" aria-labelledby="my-words-heading">
+      : catalogOpen ? <main className="dictionary-screen" aria-labelledby="my-words-heading">
         <ReaderHeader title="Общий словарь" headingId="my-words-heading"
-          onBack={() => selectTab('vocabulary')} backLabel="К тренировке" />
+          onBack={() => setCatalogOpen(false)} backLabel="Назад" />
         <div className="dictionary-toolbar reader-content">
           <div className="dictionary-search">
             <label className="search-box"><Icon name="search" />
@@ -321,13 +314,12 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
         </div>
         <div className="reader-scroll dictionary-scroll">
           <div className="dictionary-results">
-            {catalog.status === 'loading' && <div className="empty-state" role="status"><h3>Загружаем общий словарь…</h3></div>}
-            {catalog.status === 'error' && <div className="empty-state" role="alert">
-              <h3>Не удалось загрузить общий словарь</h3>
-              <p>{catalogErrorMessages[catalog.reason]}</p>
-              <button type="button" className="profile-secondary" onClick={reloadCatalog}>Повторить загрузку</button>
+            {catalog.status === 'offline' && <div className="offline-info" role="status">
+              <span>Открыта локальная версия словаря.</span>
+              <button onClick={reloadCatalog}>Обновить</button>
             </div>}
-            {catalog.status === 'ready' && <div className="word-list" aria-label="Опубликованные слова">
+            {catalog.status === 'loading' && <p className="catalog-updating" role="status">Обновляем словарь…</p>}
+            <div className="word-list" aria-label="Слова">
               {filteredWords.map(renderDictionaryWord)}
               {!filteredWords.length && <div className="empty-state">
                 <h3>{dictionary.length ? 'Слова не найдены' : 'Общий словарь пока пуст'}</h3>
@@ -335,7 +327,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
                   Сбросить фильтры
                 </button> : <p>Опубликованные слова появятся здесь.</p>}
               </div>}
-            </div>}
+            </div>
           </div>
         </div>
         <div className="dictionary-action">
@@ -347,32 +339,60 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       </main>
       : <main className="phone-frame">
       {!lessonReader && <header className="topbar">
-        <button className="brand" onClick={() => selectTab('library')} aria-label="На главную"><img src="/takku-logo.svg" width={84} height={26} alt="" /></button>
+        <div className="topbar-inner">
+          <button className="brand" onClick={() => selectTab('library')} aria-label="Takku, на главную">
+            <img src="/takku-logo.svg" width={94} height={29} alt="" />
+          </button>
+          <nav className="course-nav" aria-label="Основная навигация">
+            <button aria-current={primaryTab === 'library' ? 'page' : undefined} onClick={() => selectTab('library')}><Glyph name="course"/>Курс</button>
+            <button aria-current={primaryTab === 'vocabulary' ? 'page' : undefined} onClick={() => selectTab('vocabulary')}><Glyph name="train"/>Тренировка</button>
+            <button className="desktop-link" onClick={() => openCatalog()}><Glyph name="words"/>Словарь</button>
+            <button className="mobile-link" aria-current={primaryTab === 'profile' ? 'page' : undefined} onClick={() => selectTab('profile')}><Glyph name="user"/>Профиль</button>
+          </nav>
+          <div className="course-language"><span className="estonian-flag"/>Эстонский <b>A1</b></div>
+          <button className="mobile-link quick-dictionary" aria-label="Словарь" onClick={() => openCatalog()}><Glyph name="words"/></button>
+          <button className="desktop-link account-link" aria-label="Профиль" aria-current={primaryTab === 'profile' ? 'page' : undefined}
+            onClick={() => selectTab('profile')}><Avatar/></button>
+        </div>
       </header>}
 
-      <div className="content">
+      <div className="content" data-page={primaryTab}>
         {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} hasPremium={session?.user.app_metadata?.premium === true} onReaderChange={setLessonReader} studyWord={studyLessonWord} studyWords={studyLessonWords} catalogWords={words} />}
 
-        {primaryTab === 'vocabulary' && <TrainingHome total={catalog.words?.length} active={queue.length} learned={learnedWords.length}
-          loading={catalog.status === 'loading' || Boolean(session && !cloud?.progress)}
+        {primaryTab === 'vocabulary' && <TrainingHome total={dictionary.length} active={queue.length} learned={learnedWords.length}
+          loading={Boolean(session && !cloud?.progress)}
           onStart={startTraining} onOpenCatalog={openCatalog} />}
 
         {primaryTab === 'profile' && <section className="screen screen--profile">
           {session ? <>
             <div className="profile-identity">
-              <img src="/takku-profile-avatar.svg" alt="" width="88" height="88" />
+              <Avatar/>
               <h1>{accountName}</h1>
               {session.user.email && <p>{session.user.email}</p>}
             </div>
             <button type="button" className="tactile-button tactile-button--primary tactile-button--wide"
               disabled={signingOut} onClick={() => void logout()}>{signingOut ? 'Выходим…' : 'Выйти'}</button>
           </> : authReady ? <>
-            <QuestionPrompt text="Хочешь сохранить свой прогресс?" language="ru" plain />
+            <div className="profile-identity">
+              <Avatar/>
+              <h1>Профиль</h1>
+              <p>Ты занимаешься как гость. Прогресс хранится в этом браузере.</p>
+            </div>
+            {(!client || (catalog.status === 'offline' && catalog.reason === 'network')) &&
+              <div className="offline-info" role="status">Нет связи с каталогом. Слова и уроки доступны на устройстве.
+                {client && <button type="button" onClick={reloadCatalog}>Проверить связь</button>}
+              </div>}
+            {client && <>
             <button type="button" className="tactile-button tactile-button--primary tactile-button--orange tactile-button--wide"
               onClick={() => setAuthIntent('signup')}>Создать аккаунт</button>
             <button type="button" className="tactile-button tactile-button--primary tactile-button--wide"
               onClick={() => setAuthIntent('signin')}>Войти</button>
+            </>}
           </> : <p role="status">Проверяем вход…</p>}
+          {session && (cloud?.status === 'offline' || catalog.status === 'offline') &&
+            <div className="offline-info" role="status">Изменения хранятся на устройстве до восстановления связи.
+              <button onClick={reloadCatalog}>Повторить</button>
+            </div>}
           {cloud?.dormant && <p>Действия для снятых с публикации слов сохранены на этом устройстве.</p>}
           {cloud?.storageFailed && <p role="alert">Локальное сохранение ограничено. Оставьте Takku открытым до синхронизации.</p>}
           {cloud?.conflict && <div className="cloud-unavailable" role="alert"><div><Icon name="cloud" /></div>
@@ -386,11 +406,6 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
         </section>}
       </div>
 
-      {!lessonReader && <nav className="bottom-nav" aria-label="Основная навигация">
-        <button aria-current={primaryTab === 'library' ? 'page' : undefined} className={primaryTab === 'library' ? 'active' : ''} onClick={() => selectTab('library')}><span><img src="/navigation/home.svg" alt="" /></span><b>Главная</b></button>
-        <button aria-current={primaryTab === 'vocabulary' ? 'page' : undefined} className={primaryTab === 'vocabulary' ? 'active' : ''} onClick={() => selectTab('vocabulary')}><span><img src="/navigation/dictionary.svg" alt="" /></span><b>Словарь</b></button>
-        <button aria-current={primaryTab === 'profile' ? 'page' : undefined} className={primaryTab === 'profile' ? 'active' : ''} onClick={() => selectTab('profile')}><span><img src="/navigation/profile.svg" alt="" /></span><b>Профиль</b></button>
-      </nav>}
     </main>}
 
     {showAdd && <div className="modal-backdrop" onMouseDown={() => setShowAdd(false)}><form className="add-modal" onSubmit={addWord} onMouseDown={(e) => e.stopPropagation()}><button type="button" className="modal-close" onClick={() => setShowAdd(false)} aria-label="Закрыть"><Icon name="close" /></button><span className="modal-emoji">🇪🇪</span><h2>Новое слово</h2><p>Добавь эстонское слово в свою коллекцию</p>

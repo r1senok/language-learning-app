@@ -1,8 +1,8 @@
 import { findLessonCatalogWord } from './lessonVocabulary'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Word } from '../types'
-import { LearningPath, PathScenery } from './LearningPath'
+import { LearningPath } from './LearningPath'
 import { lessons } from './course'
 import { courseProgress, moveLessonStage } from './engine'
 import { publishedLessons, stageQuestionProgress } from './readerContent'
@@ -19,6 +19,16 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
   const { progress, save, syncErrors, storageErrors, current } = useLessonProgress(publishedLessons, client, userId)
   const [activeLessonId, setActiveLessonId] = useState<string>()
   const activeLesson = publishedLessons.find(({ id }) => id === activeLessonId)
+  const previousPosition = useRef<{ key: string; top: number } | null>(null)
+  useLayoutEffect(() => {
+    if (activeLessonId || !previousPosition.current) return
+    const { key, top } = previousPosition.current
+    previousPosition.current = null
+    window.scrollTo(0, top)
+    const trigger = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-open-lesson]'))
+      .find(button => button.dataset.openLesson === key)
+    trigger?.focus({ preventScroll: true })
+  }, [activeLessonId])
   const [completedMenu, setCompletedMenu] = useState(false)
   const paywall = useRef<HTMLDialogElement>(null)
   const checkpoints = publishedLessons.filter((lesson) => lesson.checkpointTitle)
@@ -56,7 +66,7 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     const prerequisiteMet = !prerequisite || Boolean(progress[prerequisite] && courseProgress(progress[prerequisite]).completed)
     return { number, title, access: mapLessonAccess(Boolean(lesson), lesson?.premium ?? number > 3, hasPremium, prerequisiteMet),
       requiredCheckpoint: Boolean(lesson?.requiredBeforeLesson), checkpointId: lesson?.checkpointTitle ? lesson.id : undefined,
-      subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
+      totalParts: lesson?.parts.length, subtitle: lesson?.checkpointSubtitle, partOrder: lesson?.parts.find(({ partId }) => partId === saved?.stepId)?.order, completed, progress: percentage, started: hasActive,
       activeAt: hasActive ? active?.lastActiveAt ?? active?.startedAt ?? '1970-01-01T00:00:00.000Z' : undefined }
   }
 
@@ -79,6 +89,8 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     }
     const lesson = publishedLessons.find((item) => item.checkpointTitle ? item.id === key : item.number === key)
     if (!lesson) return
+    const trigger = document.activeElement as HTMLElement | null
+    previousPosition.current = { key: trigger?.dataset.openLesson ?? String(key), top: window.scrollY }
     const saved = current(lesson.id)
     setCompletedMenu(node.completed && !resume)
     if (!node.completed || resume) save(lesson, openLesson(lesson, saved))
@@ -111,13 +123,9 @@ export function Lessons({ client, userId, hasPremium = false, onReaderChange, st
     onClose={close} studyWord={studyWord} catalogWords={catalogWords} cloud={Boolean(userId)} warnings={warnings} />
 
   return <section className="learning-path-screen" aria-labelledby="lessons-heading">
-    <h1 className="sr-only" id="lessons-heading">Главная</h1>
     {warnings}
-    <div className="learning-path-map">
-      <PathScenery lessonCount={pathLessons.length} />
-      <LearningPath lessons={pathLessons} recommended={recommendation?.checkpointId ?? recommendation?.number}
-        onOpen={open} />
-    </div>
+    <LearningPath lessons={pathLessons} recommended={recommendation?.checkpointId ?? recommendation?.number}
+      words={catalogWords} studyWord={studyWord} onOpen={open} />
     <dialog ref={paywall} className="reader-exit" aria-labelledby="premium-title">
       <h2 id="premium-title">Урок доступен с Premium</h2>
       <p>Первые три урока книги доступны бесплатно.</p>

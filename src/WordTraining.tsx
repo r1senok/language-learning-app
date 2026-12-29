@@ -35,10 +35,10 @@ export function WordTraining({ mode, word, total, completed, catalogEmpty, allLe
 
   return <section className="lesson-reader lesson-reader--word-intro word-training" aria-labelledby="reader-heading"
     onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
-    <ReaderHeader title={discovery ? 'Новые слова' : 'Изучение'} headingRef={heading} onClose={onClose}
+    <ReaderHeader title={discovery ? 'Новые слова' : 'Изучение'} headingRef={heading} onClose={onClose} closeLabel="Закрыть тренировку"
       progress={total > 0 ? { total, completed, label: 'Прогресс тренировки' } : undefined} />
     <div className="reader-scroll" ref={scroll}><div className="reader-content"><div className="reader-panel">
-      {word ? <div className="word-intro">
+      {word ? <div className="word-intro" key={String(word.id) + String(reverse)}>
         <div className="word-training__prompt">
           <h2 className="lesson-accent-heading">{discovery ? 'Вы знаете это слово?' : 'Вспомните перевод'}</h2>
           {!discovery && <span className="reader-instruction">{reverse ? 'RU → ET' : 'ET → RU'}</span>}

@@ -16,10 +16,10 @@ export function NewWordCard({ actionTarget, word, forms, revealed, onPlayPrompt,
     <WordStudyCard prompt={word.et} answer={word.ru} promptLanguage="et" answerLanguage="ru"
       forms={forms} revealed={revealed} note={word.note} onPlayPrompt={onPlayPrompt} hint={!revealed && word.numericValue !== undefined ? String(word.numericValue) : undefined} />
     <ReaderAction target={actionTarget}>
+      {unavailable && <p className="lesson-feedback" role="status">Перевод доступен. Этого слова пока нет в словаре для тренировок.</p>}
       {revealed ? <button className="tactile-button tactile-button--primary" type="button" onClick={onContinue}>
         Продолжить
       </button> : <>
-        {unavailable && <p className="lesson-feedback" role="status">Слово пока недоступно в словаре. Попробуйте ещё раз после загрузки словаря.</p>}
         <div className="word-intro__actions">
           <button className="tactile-button tactile-button--green" type="button" onClick={onKnow}>Знаю</button>
           <button className="tactile-button word-intro__learn" type="button" onClick={() => setUnavailable(!onLearn())}>Учить</button>

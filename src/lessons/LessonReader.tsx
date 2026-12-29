@@ -3,7 +3,7 @@ import { wordOrderBank } from './wordBank'
 import { soundFeedback } from '../domain/soundFeedback'
 import type { SoundEvent } from '../domain/soundFeedback'
 import { useStudyPronunciation } from '../useStudyPronunciation'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { bestAttempt, completeLesson, courseProgress, finishWordIntro, hasScore, lessonResult, markAnswer, markWordDecision, moveLessonStage, wordOrderReady } from './engine'
 import type { Exercise, LessonProgress, WordIntro } from './engine'
@@ -29,7 +29,13 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
   lesson: LessonDefinition; progress: LessonProgress; current: () => LessonProgress; save: (progress: LessonProgress) => void
   onClose: () => void; studyWord: (catalogId: string) => boolean; catalogWords: Word[]; cloud: boolean; warnings: ReactNode; completedMenu: boolean; onReplay: () => void; onResume: () => void
 }) {
-  const { pronounce, stop, speechMessage } = useStudyPronunciation()
+  const { pronounce, stop, speechMessage, audioStatus } = useStudyPronunciation()
+  const playbackFailed = audioStatus === 'missing' || audioStatus === 'error'
+  useEffect(() => {
+    if (!playbackFailed) return
+    const hide = window.setTimeout(stop, 2900)
+    return () => window.clearTimeout(hide)
+  }, [playbackFailed, stop])
   const [showBest, setShowBest] = useState(false)
   const [answered, setAnswered] = useState<Exercise>()
   const reader = useRef<HTMLDivElement>(null)
@@ -147,7 +153,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     <div className="reader-scroll" ref={reader}>
       <div className="reader-content">
       {warnings}
-      <span className="sr-only" role="status">{speechMessage}</span>
+      <span className={playbackFailed ? 'reader-toast' : 'sr-only'} role="status">{speechMessage}</span>
       {result ? <div className="reader-panel">
         {completedMenu ? showBest ? <LessonResult bestOnly best={best}
           detail={bestAttempt(progress)?.summary} /> : <div className="reader-result">
@@ -173,7 +179,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
           </>}
         </ReaderAction>
       </div> : <>
-        <div className="reader-panel">
+        <div className="reader-panel" key={active?.id ?? part.partId}>
           {part.examples?.length ? <aside aria-label="Образцы">
             <p className="reader-instruction">{part.examples.length === 1 ? 'Образец' : 'Образцы'}</p>
             {part.examples.map((example) => <p key={example}>{example}</p>)}
@@ -239,9 +245,10 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
               const previous = current()
               if (previous.wordDecisions?.[newWord.id] === 'learn') return true
               const id = catalogWord?.catalogId ?? newWord.word.catalogId
-              if (hasScore(previous.attempt, newWord.id) || !id || !studyWord(id)) return false
+              if (hasScore(previous.attempt, newWord.id)) return false
+              const queued = Boolean(id && studyWord(id))
               save(markWordDecision(previous, newWord, 'learn', exercises, cloud))
-              return true
+              return queued
             }}
             onContinue={() => {
               const previous = current()
