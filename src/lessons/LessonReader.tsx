@@ -1,3 +1,4 @@
+import { Award, BadgeArt } from '../PlayArt'
 import { findLessonCatalogWord } from './lessonVocabulary'
 import { wordOrderBank } from './wordBank'
 import { soundFeedback } from '../domain/soundFeedback'
@@ -140,7 +141,10 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
     onClose()
   }
 
-  const headerTitle = result ? 'Результат' : `${lesson.checkpointTitle ?? `Урок ${lesson.number}`}, часть ${part.order}`
+  const sectionName = lesson.checkpointTitle
+    ? lesson.checkpointTitle.startsWith('Закрепление') ? lesson.checkpointTitle : `Закрепление ${lesson.number}`
+    : `Урок ${lesson.number}`
+  const headerTitle = result ? 'Результат' : `${sectionName} · часть ${part.order}`
   const previousStage = completedMenu || finishedAttempt ? undefined : adjacentPart(parts, result ? '@result' : part.partId, -1)
   const confirmExit = () => exitDialog.current?.showModal()
   return <section className={`lesson-reader${keyPhrasesStep ? ' lesson-reader--key-phrases' : newWord ? ' lesson-reader--word-intro' : multipleChoiceStep || fillBlankStep || wordOrderStep ? ' lesson-reader--choice' : theoryPresentation?.tone === 'theory' ? ' lesson-reader--theory-footer' : matching ? ' lesson-reader--matching' : ''}`} aria-labelledby="reader-heading"
@@ -157,9 +161,10 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
       {result ? <div className="reader-panel">
         {completedMenu ? showBest ? <LessonResult bestOnly best={best}
           detail={bestAttempt(progress)?.summary} /> : <div className="reader-result">
-          <h2>{lesson.checkpointTitle ?? `Урок ${lesson.number} завершён`}</h2>
+          <Award/>
+          <h2>{lesson.checkpointTitle ? sectionName : `Урок ${lesson.number} завершён`}</h2>
           <p>Лучший результат: {best}%</p>
-        </div> : <LessonResult summary={savedSummary ? { ...savedSummary, errors: savedSummary.total - savedSummary.correct, best } :
+        </div> : <LessonResult checkpoint={!!lesson.checkpointTitle} summary={savedSummary ? { ...savedSummary, errors: savedSummary.total - savedSummary.correct, best } :
           lessonResult(exercises, progress)}
           improvement={finishedAttempt?.previousBest === undefined ? undefined :
             finishedAttempt.summary.percent === best ? finishedAttempt.summary.percent - finishedAttempt.previousBest : undefined} />}
@@ -187,6 +192,7 @@ export function LessonReader({ lesson, progress, current, save, onClose, studyWo
           {!fillBlankStep && !wordOrderStep && reference}
           {part.kind === 'theory' ? <>
             {(keyPhrasesStep || theoryPresentation?.introLabel) && <div className="reader-phrase-intro">
+              <BadgeArt kind="flight"/>
               <p className="lesson-accent-heading">{keyPhrasesStep ? exerciseLabels.phrasesIntro : theoryPresentation?.introLabel}</p>
               <h2>{keyPhrasesStep ? exerciseLabels.phrasesTitle : part.title}</h2>
             </div>}

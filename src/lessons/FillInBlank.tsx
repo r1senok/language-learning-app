@@ -1,6 +1,6 @@
 import { shuffledOptions } from './wordBank'
 import type { ReactNode } from 'react'
-import { exerciseLabels } from './lessonTemplates'
+import { exerciseLabels, promptLabel } from './lessonTemplates'
 import { AnswerGrid } from './AnswerGrid'
 import { ChoiceActionPanel } from './ExerciseActionPanel'
 import type { FillBlank, MultipleChoice } from './engine'
@@ -15,23 +15,25 @@ export function FillInBlank({ exercise, attemptSeed, reference, actionTarget, se
     return { before: exercise.prompt.slice(0, gap), after: exercise.prompt.slice(gap + (exercise.prompt[gap] === '…' ? 1 : 3)) }
   })()
   const accepted = (exercise.kind === 'multiple_choice' ? exercise.accepted : undefined) ?? [exercise.correct]
-  const selectedText = exercise.options.find(({ id }) => id === selected)?.text
+  const displayed = score === 0 ? accepted[0] : selected
+  const selectedText = exercise.options.find(({ id }) => id === displayed)?.text
   const correctAnswer = accepted.map((id) => exercise.options.find((option) => option.id === id)?.text).filter(Boolean).join(' / ')
 
   return <div className="fill-in-blank">
     <div className="fill-in-blank__heading">
-      <h2 className="lesson-accent-heading">{exerciseLabels.fillBlank}</h2>
+      <h2 className="lesson-accent-heading">{promptLabel(exerciseLabels.fillBlank)}</h2>
       {reference}
     </div>
     {exercise.kind === 'fill_blank' && exercise.context && <p>{exercise.context}</p>}
     <p className="book-choice-prompt fill-in-blank__sentence"
       lang={exercise.kind === 'multiple_choice' ? exercise.book?.language : exercise.sentence ? 'et' : undefined}>
-      {sentence.before}<strong className="reader-accent" lang="et">{selectedText ?? '...'}</strong>{sentence.after}
+      {sentence.before}<strong key={displayed} className="reader-accent" data-checked={score !== undefined} data-filled={!!displayed} lang="et">{selectedText ?? '...'}</strong>{sentence.after}
     </p>
     <AnswerGrid options={shuffledOptions(exercise.options, `${attemptSeed}:${exercise.id}`)} language="et" selected={selected} checked={score !== undefined}
-      result={(id) => score !== undefined && id === selected ? (score ? 'correct' : 'incorrect') : undefined}
+      result={(id) => score === undefined ? undefined : id === selected ? (score ? 'correct' : 'incorrect')
+        : !score && accepted.includes(id) ? 'correct' : undefined}
       onSelect={onSelect} />
     <ChoiceActionPanel target={actionTarget} ready={Boolean(selected)} score={score} correctAnswer={correctAnswer}
-      idleContinue onCheck={onCheck} onContinue={onContinue} />
+      onCheck={onCheck} onContinue={onContinue} />
   </div>
 }

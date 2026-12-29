@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { normalizeTranslation } from './engine'
 import type { FreeTextTranslation } from './engine'
-import { exerciseLabels } from './lessonTemplates'
+import { exerciseLabels, promptLabel } from './lessonTemplates'
 import { QuestionPrompt } from './QuestionPrompt'
 import { ChoiceActionPanel } from './ExerciseActionPanel'
 
@@ -39,7 +39,7 @@ export function WrittenTranslation({ exercise, selected, score, actionTarget, on
     event.preventDefault()
     if (ready && score === undefined) check()
   }}>
-    <h2 className="lesson-accent-heading">{exercise.gap ? exerciseLabels.fillBlank : exerciseLabels.freeText}</h2>
+    <h2 className="lesson-accent-heading">{promptLabel(exercise.gap ? exerciseLabels.fillBlank : exerciseLabels.freeText)}</h2>
     {exercise.context && <p>{exercise.context}</p>}
     <QuestionPrompt text={exercise.prompt} language={exercise.gap ? "et" : "ru"} plain />
     <label className="reader-instruction" htmlFor={inputId}>На эстонском</label>

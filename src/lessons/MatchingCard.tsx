@@ -1,3 +1,4 @@
+import { promptLabel } from './lessonTemplates'
 import { shuffledOptions } from './wordBank'
 import { useEffect, useRef, useState } from 'react'
 import { ExerciseActionPanel } from './ExerciseActionPanel'
@@ -38,8 +39,8 @@ export function MatchingCard({ pairs, shuffleKey, prompt, leftLabel, rightLabel,
   }
 
   return <div className="matching-card">
-    <h2 className="lesson-accent-heading">{prompt}</h2>
-    {feedback?.result === 'incorrect' && <span className="sr-only" role="status">Пара не совпала. Попробуйте ещё раз.</span>}
+    <h2 className="lesson-accent-heading">{promptLabel(prompt)}</h2>
+    {feedback?.result === 'incorrect' && <span className="sr-only" role="status">Пара не совпала. Попробуй ещё раз.</span>}
     <div className="lesson-pairs">
       {(['left', 'right'] as const).map((side) => <div key={side} role="group" aria-label={side === 'left' ? leftLabel : rightLabel}>
         {shuffledOptions(pairs, `${shuffleKey}:${side}`).map((pair) => {

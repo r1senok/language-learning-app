@@ -34,7 +34,7 @@ export function usePublishedCatalog() {
     const timer = window.setTimeout(() => {
       request.abort()
       setCatalog(previous => ({ ...previous, status: 'offline', reason: 'network' }))
-    }, 18000)
+    }, 35000)
     void client.then(supabase => loadPublishedCatalog(supabase, legacyCatalogIds, request.signal))
       .then(words => {
         if (request.signal.aborted) return

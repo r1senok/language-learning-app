@@ -67,6 +67,10 @@ function PathStop({ node, current, onOpen, index, last }: {
     <button className="stop-button" data-open-lesson={key} aria-label={`${label}. ${state ?? 'Начать'}`} aria-current={current ? 'step' : undefined}
       disabled={access === 'prerequisite_locked'} onClick={() => onOpen(key, false)}>
       <span className="stop-tile">
+        {started && progress > 0 && <svg className="stop-ring" viewBox="0 0 100 100" fill="none" strokeWidth="5" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" stroke="#e4eef6"/>
+          <circle cx="50" cy="50" r="46" pathLength="100" stroke="var(--node)" strokeLinecap="round" strokeDasharray={`${progress} 100`}/>
+        </svg>}
         {completed ? <Glyph name="done"/> : checkpointId ? <Glyph name="trophy"/> :
           <svg viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{symbols[symbol]}</svg>}
       </span>

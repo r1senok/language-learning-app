@@ -1,3 +1,4 @@
+import { Sea } from '../PlayArt'
 import { PhraseAudioButton } from './PhraseBubble'
 
 export function WordStudyCard({ prompt, answer, promptLanguage, answerLanguage, formsLanguage = promptLanguage,
@@ -5,7 +6,8 @@ export function WordStudyCard({ prompt, answer, promptLanguage, answerLanguage, 
   prompt: string; answer: string; promptLanguage: string; answerLanguage: string
   formsLanguage?: string; forms: string[]; revealed: boolean; note?: string; hint?: string; onPlayPrompt?: (text: string) => void
 }) {
-  return <div className="word-intro__card">
+  return <div className="word-intro__card" data-reveal={revealed}>
+    <Sea/>
     <div className="word-intro__body">
       <p className="word-intro__word" lang={promptLanguage}>
         {onPlayPrompt ? <PhraseAudioButton text={prompt} onPlayAudio={onPlayPrompt} /> : prompt}

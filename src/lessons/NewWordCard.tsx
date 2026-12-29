@@ -1,4 +1,4 @@
-import { exerciseLabels } from './lessonTemplates'
+import { exerciseLabels, promptLabel } from './lessonTemplates'
 import { WordStudyCard } from './WordStudyCard'
 import { useState } from 'react'
 import type { IntroWord } from './engine'
@@ -12,7 +12,7 @@ export function NewWordCard({ actionTarget, word, forms, revealed, onPlayPrompt,
   const [unavailable, setUnavailable] = useState(false)
 
   return <div className="word-intro">
-    <h2 className="lesson-accent-heading">{exerciseLabels.wordIntro}</h2>
+    <h2 className="lesson-accent-heading">{promptLabel(exerciseLabels.wordIntro)}</h2>
     <WordStudyCard prompt={word.et} answer={word.ru} promptLanguage="et" answerLanguage="ru"
       forms={forms} revealed={revealed} note={word.note} onPlayPrompt={onPlayPrompt} hint={!revealed && word.numericValue !== undefined ? String(word.numericValue) : undefined} />
     <ReaderAction target={actionTarget}>

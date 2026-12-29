@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 const drawings = {
   course: <><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" /></>,
   train: <path d="m4 10-2 2 1 1-1 1 8 8 1-1 1 1 2-2-10-10Zm6 4 5-5m-4 9 6-6m-7-8 2-2 1 1 1-1 8 8-1 1 1 1-2 2L10 4Z" />,
@@ -22,9 +24,19 @@ export function Glyph({ name }: { name: keyof typeof drawings }) {
 }
 
 export function Coast() {
-  return <div className="coast" aria-hidden="true">
+  const [greeting, setGreeting] = useState(0)
+  useEffect(() => {
+    if (!greeting) return
+    const timer = window.setTimeout(() => setGreeting(0), 1800)
+    return () => window.clearTimeout(timer)
+  }, [greeting])
+  return <div className="coast">
     <img className="coast__view" src="/tallinn.svg" alt="" />
-    <img className="coast__pup" src="/traveler.svg" alt="" />
+    <button type="button" className="coast__pup" aria-label="Поздороваться с Такку"
+      onClick={() => setGreeting(value => value + 1)}>
+      <img src="/traveler.svg" alt="" />
+      <span role="status" lang="et">{greeting > 0 && <b key={greeting}>Tere!</b>}</span>
+    </button>
   </div>
 }
 

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { emptyCloud, planAction, projectProgress } from '../src/domain/cloudProgress.ts'
 import { reviewQueuedWord } from '../src/domain/learning.ts'
 import { filterDictionary } from '../src/domain/myWords.ts'
-import { trainingCandidates, wordStatus } from '../src/domain/wordTraining.ts'
+import { trainingCandidates, trainingRound, wordStatus } from '../src/domain/wordTraining.ts'
 
 const word = (id, progress, props = {}) => ({
   id, catalogId: id, progress, estonian: 'hommik', russian: 'утро', category: 'Время', emojis: [], ...props,
@@ -49,4 +49,18 @@ test('dictionary can search forms and combine an actual category with the active
   assert.deepEqual(filterDictionary(words, 'hommikut', 'learning', 'Время'), [words[0]])
   assert.deepEqual(filterDictionary(words, 'hommikut', 'learned', 'Время'), [words[1]])
   assert.deepEqual(filterDictionary(words, 'hommikut', 'all', 'Природа'), [])
+})
+
+test('warmup uses at most five fresh words without changing existing queues or granting mastery', () => {
+  const words = [word('old', 3), word('pending', 2), ...Array.from('abcdefg', id => word(id, 0))]
+  const progress = { words, queue: ['pending'] }
+  const fresh = trainingCandidates('new', progress, words).map(w => w.id)
+  const round = trainingRound('new', fresh, true)
+  assert.deepEqual(round.ids, ['a', 'b', 'c', 'd', 'e'])
+  assert.deepEqual(round.warmup, { known: 0, learning: 0 })
+  assert.equal(trainingRound('new', fresh.slice(0, 2), true).total, 2)
+  assert.equal(trainingRound('new', fresh).total, 7)
+  assert.equal(trainingRound('review', fresh, true).total, 7)
+  assert.deepEqual(progress.queue, ['pending'])
+  assert.equal(words[2].progress, 0)
 })

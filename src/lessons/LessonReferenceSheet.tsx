@@ -10,7 +10,11 @@ export function LessonReferenceSheet({ references, onPlayPhrase }: {
   const titleId = useId()
   return <>
     <button type="button" className="reader-reference-trigger reader-reference-trigger--text" onClick={() => dialog.current?.showModal()}
-      aria-haspopup="dialog">Шпаргалка</button>
+      aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M8 16c0-3-4-3-4-9a8 7 0 0 1 16 0c0 6-4 6-4 9Z" fill="#ffb629"/>
+        <path d="M10 15v-4L8 9m6 6v-4l2-2" stroke="white" strokeWidth="2" fill="none"/>
+        <path d="M9 19h6m-5 3h4" stroke="currentColor" strokeLinecap="round" strokeWidth="2"/>
+      </svg>Шпаргалка</button>
     <dialog ref={dialog} className="reader-reference-sheet" aria-labelledby={titleId}
       onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation() }}>
       <div className="reader-reference-sheet__heading">
@@ -20,7 +24,7 @@ export function LessonReferenceSheet({ references, onPlayPhrase }: {
       </div>
       <div className="reader-reference-sheet__content">
         {references.map(({ id, title, panels }) => <div className="reader-reference-sheet__block" key={id}>
-          <h3>{title}</h3>
+          {title !== 'SPIKKER — ШПАРГАЛКА' && <h3>{title}</h3>}
           {panels.map((panel, index) => <TheoryCard key={index} panel={panel} onPlayPhrase={onPlayPhrase} />)}
         </div>)}
       </div>

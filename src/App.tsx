@@ -1,3 +1,5 @@
+import { Award, Milestones, Sparkles, wordCount } from './PlayArt'
+import { studyGrammarRows } from './domain/grammar'
 import { SoundSettings } from './SoundSettings'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
@@ -5,7 +7,7 @@ import { Avatar, Glyph } from './CourseArt'
 import { ReaderHeader } from './lessons/ReaderLayout'
 import { StudyCount, TrainingHome } from './TrainingHome'
 import { WordTraining, wordForms } from './WordTraining'
-import { trainingCandidates, wordStatus } from './domain/wordTraining'
+import { trainingCandidates, trainingRound, wordStatus } from './domain/wordTraining'
 import { shuffledOptions } from './lessons/wordBank'
 import { Lessons } from './lessons/Lessons'
 import { filterDictionary } from './domain/myWords'
@@ -35,7 +37,7 @@ const supabaseClient = createSupabaseClient(
 
 const statusLabels = { new: 'Новое', learning: 'Изучаю', pending_reverse: 'Обратная проверка', learned: 'Выучено' }
 type TrainingMode = 'new' | 'review'
-type TrainingSession = { mode: TrainingMode; ids: WordId[]; total: number; introduced?: WordId }
+type TrainingSession = ReturnType<typeof trainingRound> & { introduced?: WordId }
 
 export default function App() {
   const auth = useAuth(supabaseClient, returningFromAuth)
@@ -127,6 +129,8 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
   const categories = useMemo(() => [...new Set(dictionary.flatMap((word) => word.categories ?? []))].sort(), [dictionary])
   const learnedWords = words.filter((word) => word.progress === 3)
   const studyingCount = words.filter((word) => word.progress === 1 || word.progress === 2).length
+  const fresh = useMemo(() => trainingCandidates('new', individualProgress, catalog.words).length,
+    [individualProgress, catalog.words])
   const trainingById = new Map(training ? trainingCandidates(training.mode, individualProgress, catalog.words)
     .map((word) => [word.id, word]) : [])
   if (training?.introduced !== undefined) {
@@ -145,12 +149,12 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
     window.scrollTo(0, 0)
   }
 
-  function startTraining(mode: TrainingMode) {
+  function startTraining(mode: TrainingMode, quick = false) {
     const candidates = trainingCandidates(mode, currentProgress(), catalog.words)
-    const ids = shuffledOptions(candidates.map(({ id }) => id), crypto.randomUUID())
+    const shuffled = shuffledOptions(candidates.map(({ id }) => id), crypto.randomUUID())
     setStatusWordId(null)
     setCatalogOpen(false)
-    setTraining({ mode, ids, total: ids.length })
+    setTraining(trainingRound(mode, shuffled, quick))
   }
 
   function openCatalog(status = 'all') {
@@ -210,7 +214,11 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       queue: [...before.queue, word.id] }, sync ? [{
       type: 'study', id: crypto.randomUUID(), word, expected: 0, stage, placement: 'append', random: 0, reviewedAt,
     }] : [])
-    setTraining(known ? { ...training, ids: trainingIds.slice(1) } : { ...training, introduced: word.id })
+    const warmup = training.warmup && {
+      known: training.warmup.known + Number(known),
+      learning: training.warmup.learning + Number(!known),
+    }
+    setTraining(known ? { ...training, warmup, ids: trainingIds.slice(1) } : { ...training, warmup, introduced: word.id })
     return true
   }
 
@@ -282,7 +290,8 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
   }
 
   return <div className="app-shell">
-    {training ? <WordTraining mode={training.mode} word={trainingWord} total={training.total}
+    {training ? <WordTraining mode={training.mode} warmup={training.warmup}
+      onAgain={fresh ? () => startTraining('new', true) : undefined} word={trainingWord} total={training.total}
       completed={training.total - trainingIds.length} catalogEmpty={!dictionary.length}
       allLearned={dictionary.length > 0 && dictionary.every(({ progress }) => progress === 3) && !studyingCount}
       onClose={() => setTraining(undefined)}
@@ -315,14 +324,22 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
         <div className="reader-scroll dictionary-scroll">
           <div className="dictionary-results">
             {catalog.status === 'offline' && <div className="offline-info" role="status">
-              <span>Открыта локальная версия словаря.</span>
+              <span>Словарь доступен на устройстве.</span>
               <button onClick={reloadCatalog}>Обновить</button>
             </div>}
-            {catalog.status === 'loading' && <p className="catalog-updating" role="status">Обновляем словарь…</p>}
+            {catalog.status === 'loading' && <p className="catalog-updating" role="status">Сверяем слова с облаком…</p>}
+            {!!filteredWords.length && <div className="word-tally" role="status">{wordCount(filteredWords.length)}
+              {dictionaryStatus !== 'all' || category || search ? <button type="button" onClick={() => {
+                setSearch(''); setDictionaryStatus('all'); setCategory('')
+              }}>Показать все</button> : null}
+            </div>}
             <div className="word-list" aria-label="Слова">
               {filteredWords.map(renderDictionaryWord)}
               {!filteredWords.length && <div className="empty-state">
-                <h3>{dictionary.length ? 'Слова не найдены' : 'Общий словарь пока пуст'}</h3>
+                <Award kind={dictionaryStatus === 'learned' ? 'cup' : 'book'}/>
+                <h3>{!dictionary.length ? 'Общий словарь пока пуст' :
+                  dictionaryStatus === 'learned' && !learnedWords.length ? 'Здесь будут выученные слова' : 'Ничего не нашлось'}</h3>
+                {dictionaryStatus === 'learned' && !learnedWords.length && <p>Вспомни перевод в обе стороны, и слово появится здесь.</p>}
                 {dictionary.length ? <button type="button" className="profile-secondary" onClick={() => { setSearch(''); setDictionaryStatus('all'); setCategory('') }}>
                   Сбросить фильтры
                 </button> : <p>Опубликованные слова появятся здесь.</p>}
@@ -359,14 +376,14 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       <div className="content" data-page={primaryTab}>
         {primaryTab === 'library' && <Lessons client={client} userId={session?.user.id} hasPremium={session?.user.app_metadata?.premium === true} onReaderChange={setLessonReader} studyWord={studyLessonWord} studyWords={studyLessonWords} catalogWords={words} />}
 
-        {primaryTab === 'vocabulary' && <TrainingHome total={dictionary.length} active={queue.length} learned={learnedWords.length}
+        {primaryTab === 'vocabulary' && <TrainingHome fresh={fresh} total={dictionary.length} active={queue.length} learned={learnedWords.length}
           loading={Boolean(session && !cloud?.progress)}
           onStart={startTraining} onOpenCatalog={openCatalog} />}
 
         {primaryTab === 'profile' && <section className="screen screen--profile">
           {session ? <>
             <div className="profile-identity">
-              <Avatar/>
+              <div className="portrait"><Sparkles/><Avatar/></div>
               <h1>{accountName}</h1>
               {session.user.email && <p>{session.user.email}</p>}
             </div>
@@ -374,9 +391,9 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
               disabled={signingOut} onClick={() => void logout()}>{signingOut ? 'Выходим…' : 'Выйти'}</button>
           </> : authReady ? <>
             <div className="profile-identity">
-              <Avatar/>
+              <div className="portrait"><Sparkles/><Avatar/></div>
               <h1>Профиль</h1>
-              <p>Ты занимаешься как гость. Прогресс хранится в этом браузере.</p>
+              <p>Ты здесь как гость. Прогресс сохранится в этом браузере.</p>
             </div>
             {(!client || (catalog.status === 'offline' && catalog.reason === 'network')) &&
               <div className="offline-info" role="status">Нет связи с каталогом. Слова и уроки доступны на устройстве.
@@ -400,6 +417,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
               <p>Прогресс изменился на другом устройстве или слово недоступно. Можно сохранить состояние из облака и повторить действие в текущей очереди.</p>
               <button className="profile-secondary" onClick={() => void sync?.discardConflict()}>Использовать состояние из облака</button>
             </span></div>}
+          {authReady && (!session || cloud?.progress) && <Milestones learning={studyingCount} learned={learnedWords.length}/>}
           {authReady && <SoundSettings />}
           {signOutError && <p role="alert">{signOutError}</p>}
           {returnError && !session && <p role="alert">{returnError}</p>}
@@ -419,10 +437,10 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
       <div className="status-sheet" role="dialog" aria-modal="true" aria-labelledby="status-sheet-title" onPointerDown={(event) => event.stopPropagation()}>
         <div className="status-sheet__handle" />
         <button className="status-sheet__close" onClick={() => setStatusWordId(null)} aria-label="Закрыть"><Icon name="close" /></button>
-        <div className="status-sheet__icon status-sheet__icon--studying"><Icon name="cards" /></div>
+        <Award kind={statusWord.progress === 3 ? 'cup' : 'book'}/>
         <span className="status-sheet__word">{statusWord.estonian}</span>
         <h2 id="status-sheet-title">{statusWord.russian}</h2>
-        {wordForms(statusWord).length > 0 && <p lang="et">{wordForms(statusWord).join(' · ')}</p>}
+        <WordDetails word={statusWord}/>
         <p>{statusLabels[wordStatus(statusWord)]}{statusWord.lastReviewedAt &&
           <> · Проверено {new Date(statusWord.lastReviewedAt).toLocaleDateString('ru')}</>}</p>
         {statusWord.progress === 3 && <button type="button" className="tactile-button tactile-button--primary tactile-button--wide"
@@ -430,7 +448,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
         {statusWord.progress === 0 && <button className="tactile-button tactile-button--primary tactile-button--wide"
           onClick={() => { addToStudy([statusWord.id]); setStatusWordId(null) }}>Добавить в изучение</button>}
         {(statusWord.progress === 1 || statusWord.progress === 2) && <>
-          <p>Можно продолжить тренировку или убрать слово. При удалении прогресс этого слова сбросится.</p>
+          <p>Если убрать слово, его нужно будет выучить заново.</p>
           <button className="tactile-button sheet-action--blue tactile-button--wide" onClick={() => { startTraining('review') }}>Продолжить изучение</button>
           <button className="sheet-action--remove" onClick={() => removeFromStudy(statusWord.id)}>Убрать из изучения</button>
         </>}
@@ -439,7 +457,7 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
 
     {cloud?.choice && <div className="modal-backdrop">
       <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="progress-choice-title">
-        <div className="auth-modal__icon"><Icon name="cloud" /></div>
+        <Award kind="flight"/>
         <h2 id="progress-choice-title">Прогресс обучения</h2>
         <p>{cloud.choice === 'empty' ? 'Перенести гостевой прогресс в аккаунт?'
           : 'Прогресс есть на этом устройстве и в аккаунте. Можно объединить данные или продолжить с облачным прогрессом.'}</p>
@@ -453,7 +471,16 @@ function Takku({ auth, primaryTab, setPrimaryTab, catalog, reloadCatalog }: {
     </div>}
     {authIntent && !session && <AuthDialog key={authIntent} intent={authIntent} client={client}
       ready={authReady} onClose={() => setAuthIntent(null)} closeIcon={<Icon name="close" />}>
-      <Icon name="cloud" />
+      <div className="portrait"><Sparkles/><Avatar/></div>
     </AuthDialog>}
   </div>
+}
+
+function WordDetails({ word }: { word: Word }) {
+  const rows = studyGrammarRows(word.partOfSpeech, word.grammaticalForms)
+  if (rows.length) return <dl className="form-list" lang="et">
+    {rows.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>
+  const forms = wordForms(word)
+  return forms.length ? <p lang="et">{forms.join(' · ')}</p> : null
 }

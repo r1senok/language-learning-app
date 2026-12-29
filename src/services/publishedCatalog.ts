@@ -15,7 +15,9 @@ type CatalogRow = {
   vocabulary_categories: { categories: { name: string } | null }[]
 }
 
-const pageSize = 100
+// Fetch the current course in one round trip. Some projects cap responses
+// below the requested page size, so advance by the actual number of rows.
+const pageSize = 900
 
 export async function loadPublishedCatalog(
   client: SupabaseClient | null,
@@ -25,12 +27,12 @@ export async function loadPublishedCatalog(
   if (!client) throw new CatalogLoadError('configuration')
 
   const words: Word[] = []
-  for (let offset = 0; ; offset += pageSize) {
+  for (let offset = 0; ;) {
     const query = client.from('vocabulary_entries').select(`
       id, legacy_id, lemma, part_of_speech, grammatical_forms, hint_emojis,
       vocabulary_translations!inner(glosses),
       vocabulary_categories(categories(name))
-    `)
+    `, { count: 'exact' })
       .eq('is_published', true)
       .eq('language_code', 'et')
       .eq('vocabulary_translations.language_code', 'ru')
@@ -40,7 +42,7 @@ export async function loadPublishedCatalog(
       .retry(false)
 
     const request = signal ? query.abortSignal(signal) : query
-    const { data, error, status } = await request.overrideTypes<CatalogRow[], { merge: false }>()
+    const { data, error, status, count } = await request.overrideTypes<CatalogRow[], { merge: false }>()
     if (error) {
       if (status === 401 || status === 403 || error.code === '42501') throw new CatalogLoadError('access')
       throw new CatalogLoadError(!status || status >= 500 ? 'network' : 'response')
@@ -78,7 +80,8 @@ export async function loadPublishedCatalog(
         progress: 0,
       })
     }
-    if (data.length < pageSize) return words
+    offset += data.length
+    if (!data.length || (count == null ? data.length < pageSize : offset >= count)) return words
   }
 }
 

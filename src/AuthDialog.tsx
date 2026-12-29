@@ -75,23 +75,23 @@ export function AuthDialog({ intent, client, ready, onClose, closeIcon, children
         }
       }}>
       <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">{closeIcon}</button>
-      <div className="auth-modal__icon">{children}</div>
+      <div className="auth-greeting">{children}</div>
       <span className="eyebrow">{intent === 'signup' ? 'НОВЫЙ АККАУНТ' : 'С ВОЗВРАЩЕНИЕМ'}</span>
       <h2 id="auth-modal-title">{intent === 'signup' ? 'Создать аккаунт' : 'Войти в Takku'}</h2>
       <p>{ready && !client ? 'Вход сейчас недоступен. Можно продолжить в гостевом режиме.'
-        : 'Войдите через Google или получите одноразовую ссылку на почту.'}</p>
-      <label className="auth-email"><span>EMAIL</span><input type="email" autoComplete="email" required
+        : 'Выбери Google или получи ссылку для входа на почту.'}</p>
+      <label className="auth-email"><span>Электронная почта</span><input type="email" autoComplete="email" required
         disabled={!ready || !client || pending !== null} value={email} placeholder="name@example.com"
         onChange={(event) => { setEmail(event.target.value); setSent(false); setError('') }} /></label>
       <button className="tactile-button tactile-button--primary tactile-button--wide"
         type="submit" disabled={!ready || !client || pending !== null || sent}>
-        {pending === 'email' ? 'Отправляем ссылку…' : 'Продолжить с Email'}
+        {pending === 'email' ? 'Отправляем ссылку…' : 'Получить ссылку'}
       </button>
       <button className="profile-secondary" type="button" disabled={!ready || !client || pending !== null}
         onClick={() => void start('google')}>
         {pending === 'google' ? 'Переходим в Google…' : 'Продолжить с Google'}
       </button>
-      {sent && <p role="status">Запрос отправлен. Проверьте входящие и папку «Спам». Откройте ссылку в этом же браузере.</p>}
+      {sent && <p role="status">Запрос отправлен. Проверь почту и папку «Спам». Открой ссылку в этом же браузере.</p>}
       {error && <p role="alert">{error}</p>}
     </form>
   </div>

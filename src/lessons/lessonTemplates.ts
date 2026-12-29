@@ -74,3 +74,24 @@ export function multipleChoiceOptions(exercise: MultipleChoice, seed: string, se
   const visible = new Set([...required, ...chosen])
   return pool.filter((option) => visible.has(option))
 }
+
+// Keep source instructions in the lesson data. Only adapt interface labels.
+const prompts = new Map<string,string>([
+  [exerciseLabels.wordIntro, 'Знаешь это слово?'],
+  [exerciseLabels.multipleChoice, 'Выбери ответ'],
+  [exerciseLabels.translationChoice, 'Выбери перевод'],
+  [exerciseLabels.matchingPairs, 'Найди пары'],
+  [exerciseLabels.fillBlank, 'Вставь слово'],
+  [exerciseLabels.wordOrder, 'Собери фразу'],
+  [exerciseLabels.freeText, 'Напиши перевод'],
+  [exerciseLabels.questionChoice, 'Выбери вопрос'],
+  ['Сопоставьте короткую и полную формы', 'Соедини короткие и полные формы'],
+  ['Составьте вопрос о принадлежности', 'Спроси, кому это принадлежит'],
+  ['Ответьте на вопрос', 'Ответь на вопрос'],
+  ['Соберите число из слов', 'Собери число из слов'],
+  ['Выберите выражение времени', 'Выбери время'],
+])
+
+export function promptLabel(text: string) {
+  return prompts.get(text) ?? text
+}

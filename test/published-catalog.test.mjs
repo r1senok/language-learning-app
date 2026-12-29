@@ -50,14 +50,15 @@ test('loads only the published ET–RU catalog and maps glossary data and word I
   })
 })
 
-test('paginates in ID order', async () => {
+test('respects lower server row limits and paginates in ID order', async () => {
   const offsets = []
   const client = makeClient(async (request) => {
     const url = new URL(request)
     assert.equal(url.searchParams.get('order'), 'id.asc')
     const offset = Number(url.searchParams.get('offset'))
     offsets.push(offset)
-    return response(offset ? [row(101)] : Array.from({ length: 100 }, (_, i) => row(i)))
+    return Response.json(offset ? [row(101)] : Array.from({ length: 100 }, (_, i) => row(i)),
+      {headers: {'Content-Range': offset ? '100-100/101' : '0-99/101'}})
   })
   assert.equal((await loadPublishedCatalog(client, bundledIds)).length, 101)
   assert.deepEqual(offsets, [0, 100])
@@ -164,4 +165,17 @@ test('distinguishes missing configuration, key and permission errors, network fa
     await assert.rejects(loadPublishedCatalog(client, bundledIds), { reason })
   }
   assert.deepEqual(await loadPublishedCatalog(makeClient(async () => response([])), bundledIds), [])
+})
+
+test('the 647-word course fits in a single request', async () => {
+  let calls = 0
+  const client = makeClient(async request => {
+    calls++
+    const limit = Number(new URL(request).searchParams.get('limit'))
+    assert.ok(limit >= 647)
+    return Response.json(Array.from({ length: 647 }, (_, i) => row(i + 1)),
+      { headers: { 'Content-Range': '0-646/647' } })
+  })
+  assert.equal((await loadPublishedCatalog(client, bundledIds)).length, 647)
+  assert.equal(calls, 1)
 })

@@ -1,6 +1,6 @@
 import { QuestionPrompt } from './QuestionPrompt'
 import { ChoiceActionPanel } from './ExerciseActionPanel'
-import { multipleChoiceOptions, multipleChoiceState, multipleChoiceView } from './lessonTemplates'
+import { promptLabel, multipleChoiceOptions, multipleChoiceState, multipleChoiceView } from './lessonTemplates'
 import { AnswerGrid } from './AnswerGrid'
 import type { MultipleChoice } from './engine'
 
@@ -13,7 +13,7 @@ export function MultipleChoiceCard({ actionTarget, exercise, attemptSeed, select
   const speech = view.presentation.kind === 'speech' ? view.presentation : undefined
 
   return <div className="multiple-choice">
-    <h2 className="lesson-accent-heading">{view.instruction}</h2>
+    <h2 className="lesson-accent-heading">{promptLabel(view.instruction)}</h2>
     {speech ? <QuestionPrompt text={exercise.prompt} language={view.language}
       plain={speech.silent} characterSrc={speech.characterSrc} onPlayAudio={onPlayAudio} /> : <p className="book-choice-prompt" lang={view.language}>{exercise.prompt}</p>}
     <AnswerGrid className="multiple-choice__options" options={multipleChoiceOptions(exercise, attemptSeed, selected)} language={view.optionLanguage}

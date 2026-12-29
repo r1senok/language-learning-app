@@ -23,3 +23,11 @@ export function trainingCandidates(mode: 'new' | 'review', progress: StoredProgr
     return true
   })
 }
+
+export const warmupLimit = 5
+
+export function trainingRound(mode: 'new' | 'review', shuffledIds: WordId[], quick = false) {
+  const warmup = quick && mode === 'new' ? { known: 0, learning: 0 } : undefined
+  const ids = warmup ? shuffledIds.slice(0, warmupLimit) : shuffledIds
+  return { mode, ids, total: ids.length, warmup }
+}

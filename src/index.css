@@ -1074,36 +1074,6 @@
 
 /* Training, account and dictionary */
 .phone-frame .screen { max-width: 650px; margin: auto; padding: 0; gap: 20px; }
-.training-home, .training-home__actions { display: grid; }
-.training-summary {
-  position: relative; overflow: hidden; padding: 30px;
-  background: linear-gradient(117deg,#eaf8ff,#cef0ff); border-radius: 24px;
-}
-.training-summary h1 { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.2; }
-.training-summary .word-deck { width: 27%; position: absolute; right: 5%; top: 8%; transform: rotate(6deg); }
-.training-stats { display: flex; margin-top: 35px; gap: 22px; }
-.training-stats div { display: flex; flex-direction: column-reverse; gap: 4px; }
-.training-stats div + div { border-left: 1px solid #bbdef3; padding-left: 22px; }
-.training-stats dt { font-size: 14px; color: #466884; font-weight: 700; }
-.training-stats dd { font-size: 24px; font-weight: 800; line-height: 1.1; }
-.training-home__actions { gap: 14px; }
-.training-home__actions button {
-  display: flex; align-items: center; gap: 18px; text-align: left; padding: 21px;
-  border: 2px solid var(--line); border-radius: 20px; transition: background .2s, transform .2s;
-}
-.training-home__actions button:active { transform: scale(.98); }
-.training-home__actions button > span:first-child {
-  display: grid; place-items: center; width: 54px; aspect-ratio: 1; flex: none;
-  border-radius: 17px; color: #078bd6; background: #e2f5ff;
-}
-.training-home__actions button:nth-child(2) > span:first-child { color: #8d5be9; background: #f0eaff; }
-.training-home__actions button:nth-child(3) > span:first-child { color: #159e80; background: #d9faee; }
-.training-home__actions button:nth-child(4) > span:first-child { color: #f5a21a; background: #fff3d4; }
-.training-home__actions span .glyph { width: 27px; height: 27px; }
-.training-home__actions b { font-size: 18px; font-weight: 800; display: flex; gap: 10px; align-items: center; }
-.training-home__actions small { font-size: 14px; display: block; color: var(--subtle); font-weight: 600; margin-top: 4px; }
-.training-home__actions button > .glyph { margin-left: auto; color: var(--subtle); }
-.training-home .study-count { border-radius: 7px; font-size: 14px; padding: 3px 7px; }
 .offline-info, .catalog-updating {
   display: flex; gap: 12px; align-items: center; justify-content: space-between;
   padding: 10px 14px; font-size: 14px; font-weight: 650; color: #496485; line-height: 1.4;
@@ -1133,20 +1103,6 @@
 }
 .profile-settings input:checked { background: var(--color-primary); }
 .profile-settings input:checked::before { transform: translateX(19px); }
-@media (max-width: 550px) {
-  .training-summary { padding: 22px 18px; border-radius: 20px; }
-  .training-summary h1 { font-size: 25px; }
-  .training-summary .word-deck { width: 20%; right: 4%; top: 5%; }
-  .training-stats { gap: 5%; }
-  .training-stats div + div { padding-left: 5%; }
-  .training-stats dt { font-size: 12px; }
-  .training-home__actions button { padding: 15px 12px; gap: 12px; }
-  .training-home__actions button > span:first-child { width: 44px; border-radius: 12px; }
-  .training-home__actions span .glyph { width: 24px; height: 24px; }
-  .training-home__actions b { font-size: 16px; }
-  .training-home__actions small { font-size: 13px; }
-}
-
 /* Shared reader surfaces and motion */
 .lesson-reader, .dictionary-screen {
   --lesson-space: clamp(14px, 4vw, 22px);
@@ -1211,10 +1167,9 @@
 :is(.answer-grid, .matching-card) .lesson-option[aria-pressed="true"] { color: #006ba6; }
 :is(.answer-grid, .matching-card) .lesson-option[data-result="correct"] { color: var(--lesson-text-correct); }
 :is(.answer-grid, .matching-card) .lesson-option[data-result="incorrect"] { color: var(--lesson-text-incorrect); }
-.word-order__answer .word-order__chip { animation: tile-in .21s var(--ease-out); background: #f0f9ff; border-color: #addffd; }
-@keyframes tile-in { from { transform: translateY(6px) scale(.96); } }
+.word-order__answer .word-order__chip { background: #f0f9ff; border-color: #addffd; }
 @media (hover: hover) {
-  .reader-close:hover, .training-home__actions button:hover { background: #eff8ff; }
+  .reader-close:hover { background: #eff8ff; }
   .reader-phrase__audio:enabled:hover { color: #007fca; }
   .answer-grid .lesson-option:enabled:not([aria-pressed="true"]):hover { border-color: #92d3fa; }
 }

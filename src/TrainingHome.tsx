@@ -1,39 +1,42 @@
-import { Deck, Glyph } from './CourseArt'
+import { warmupLimit } from './domain/wordTraining'
+import { Glyph } from './CourseArt'
+import { BadgeArt, Beacon, wordCount } from './PlayArt'
 
 export function StudyCount({ count }: { count: number }) {
   return <span className="study-count">{count}</span>
 }
 
-export function TrainingHome({ total, active, learned, loading, onStart, onOpenCatalog }: {
-  total: number; active: number; learned: number; loading: boolean
-  onStart: (mode: 'new' | 'review') => void; onOpenCatalog: (status?: string) => void
+export function TrainingHome({ total, active, learned, fresh, loading, onStart, onOpenCatalog }: {
+  total: number; active: number; learned: number; fresh: number; loading: boolean
+  onStart: (mode: 'new' | 'review', quick?: boolean) => void; onOpenCatalog: (status?: string) => void
 }) {
+  const count = Math.min(fresh, warmupLimit)
   return <section className="screen training-home" aria-labelledby="training-heading">
+    <h1 id="training-heading">Тренировка</h1>
     <div className="training-summary">
-      <Deck/>
-      <h1 id="training-heading">Тренировка</h1>
-      <dl className="training-stats">
-        <div><dt>Всего слов</dt><dd>{total}</dd></div>
-        <div><dt>Изучаю</dt><dd>{active}</dd></div>
-        <div><dt>Выучено</dt><dd>{learned}</dd></div>
-      </dl>
+      <Beacon/>
+      <div>
+        <h2>{count ? 'Разминка' : active ? 'Ещё круг?' : 'Отличная работа!'}</h2>
+        <p>{count ? 'Узнаем новые слова?' : active ? 'Вспомним знакомые слова' : 'Новых слов пока нет'}</p>
+        <button type="button" className="tactile-button tactile-button--primary warmup"
+          disabled={loading} onClick={() => count ? onStart('new', true) : active ? onStart('review') : onOpenCatalog()}>
+          <Glyph name="play"/>{count ? wordCount(count) : active ? 'Повторить' : 'К словарю'}
+        </button>
+      </div>
     </div>
     <div className="training-home__actions">
-      <button type="button" disabled={loading} onClick={() => onStart('new')}>
-        <span><Glyph name="words"/></span>
-        <span><b>Новые слова</b><small>Выбери слова для изучения</small></span><Glyph name="next"/>
+      <button type="button" disabled={loading || !fresh} onClick={() => onStart('new')}>
+        <BadgeArt kind="deck"/><b>Новые слова</b><small>{fresh ? wordCount(fresh) : 'Все знакомы'}</small><Glyph name="next"/>
       </button>
       <button type="button" disabled={loading} onClick={() => active ? onStart('review') : onOpenCatalog('new')}>
-        <span><Glyph name="refresh"/></span>
-        <span><b>Изучение <StudyCount count={active}/></b><small>{active ? 'Вспомни перевод в обе стороны' : 'Добавь первое слово из словаря'}</small></span><Glyph name="next"/>
+        <BadgeArt kind="flight"/><b>Изучение</b><small>{active ? wordCount(active) : 'Выбрать слова'}</small><Glyph name="next"/>
       </button>
       <button type="button" onClick={() => onOpenCatalog()}>
-        <span><Glyph name="list"/></span>
-        <span><b>Общий словарь</b><small>Поиск, формы и переводы</small></span><Glyph name="next"/>
+        <BadgeArt kind="book"/><b>Общий словарь</b><small>{wordCount(total)}</small><Glyph name="next"/>
       </button>
-      {!!learned && <button type="button" onClick={() => onOpenCatalog('learned')}>
-        <span><Glyph name="trophy"/></span><span><b>Выученные слова</b><small>Можно вернуть в изучение</small></span><Glyph name="next"/>
-      </button>}
+      <button type="button" onClick={() => onOpenCatalog('learned')}>
+        <BadgeArt kind="cup"/><b>Выучено</b><small>{wordCount(learned)}</small><Glyph name="next"/>
+      </button>
     </div>
   </section>
 }
